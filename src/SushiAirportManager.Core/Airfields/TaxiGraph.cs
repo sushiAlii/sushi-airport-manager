@@ -38,6 +38,39 @@ internal sealed class TaxiGraph
         return visited;
     }
 
+    public SimulationTime? ShortestTime(TaxiNodeId from, TaxiNodeId to)
+    {
+        var bestKnown = new Dictionary<TaxiNodeId, SimulationTime> { [from] = SimulationTime.Zero };
+        var pending = new PriorityQueue<TaxiNodeId, SimulationTime>();
+        pending.Enqueue(from, SimulationTime.Zero);
+
+        while (pending.TryDequeue(out var node, out var elapsed))
+        {
+            if (node == to)
+            {
+                return elapsed;
+            }
+
+            if (elapsed > bestKnown[node])
+            {
+                continue;
+            }
+
+            foreach (var (next, travelTime) in NeighboursOf(node))
+            {
+                var candidate = elapsed.Plus(travelTime);
+
+                if (!bestKnown.TryGetValue(next, out var known) || candidate < known)
+                {
+                    bestKnown[next] = candidate;
+                    pending.Enqueue(next, candidate);
+                }
+            }
+        }
+
+        return null;
+    }
+
     private void Connect(TaxiNodeId from, TaxiNodeId to, SimulationTime travelTime)
     {
         if (!_adjacency.TryGetValue(from, out var neighbours))
