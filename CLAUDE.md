@@ -47,7 +47,9 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - One branch per issue, named `<type>/<short-description>` such as `feat/flight-schedule` or `chore/pull-request-workflow`.
 - Open the PR with `Closes #N` in the body and the template filled in. Run `/code-review` on it before merging.
 - Squash merge. Merge only when the user says to, and only after CI is green.
-- Commit in groups of related files with a short imperative message. Push branches freely, and ask before merging.
+- Commit messages follow Conventional Commits: `type(scope): subject`, with types such as `feat`, `fix`, `test`, `refactor`, `chore`, `docs`, `ci`. The scope names the area (`core`, `game`, `airfield`, `ci`, `workflow`). The subject is imperative and lowercase.
+- A commit body is optional, at most 3 lines, and says why, not what. Keep it concise. The squash merge commit follows the same rules and ends with the PR number, such as `feat(airfield): add shortest taxi time (#27)`.
+- Commit in groups of related files. Push branches freely, and ask before merging.
 - Keep shell commands simple so they do not trigger extra permission prompts.
 
 ## Background
