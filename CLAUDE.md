@@ -1,0 +1,51 @@
+# Sushi Airport Manager
+
+2D airport management sim for PC and Steam. The player shapes the flight schedule and airfield layout, then watches a deterministic simulation play out the day. Godot 4.8 with C#, net10.0, C# 14. Do not use C# 15 features.
+
+## Layout
+
+- `src/SushiAirportManager.Core`: the simulation. No Godot references, ever.
+- `src/SushiAirportManager.Game`: the Godot project. Nodes only render and read state from Core.
+- `tests/SushiAirportManager.Core.Tests`: xUnit, references Core only.
+- `data/`: reserved for content files, unused so far.
+
+Namespaces follow folders. Plural folder and namespace names when a type shares the singular name (`Airfields` holds `Airfield`).
+
+## Commands
+
+- Test: `dotnet test SushiAirportManager.sln -c Release`
+- Format check (CI runs this): `dotnet format SushiAirportManager.sln --verify-no-changes`
+- Godot headless build: `godot-mono --headless --path src/SushiAirportManager.Game --build-solutions --quit`
+- The SDK is pinned in `global.json` (10.0.405). Builds must stay on .NET 10.
+
+## Code style
+
+- No code comments. Express intent with names, small methods, typed IDs, records, and tests.
+- Declarative where it costs nothing: expression-bodied members, switch expressions, LINQ in cold paths.
+- In per-tick code use explicit loops over arrays and avoid allocations. Hide them behind well-named methods.
+- File-scoped namespaces, Allman braces, 4 spaces, LF endings.
+- Private fields `_camelCase`, constants PascalCase, interfaces start with `I`.
+- IDs are `readonly record struct` types, never raw ints. Durations use `SimulationTime`.
+- Validation returns every issue as a typed record via `Result<TValue, TError>`, not exceptions.
+- Exhaustive `switch` over record hierarchies. CS8509 is an error.
+- Warnings are errors in Core and tests. Meziantou analyzers are on. Fix the code, and only change `.editorconfig` for rules that are genuinely wrong for this project.
+- Determinism: all randomness goes through `SeededRandom`, all time through `SimulationTime` and `FixedStepClock`.
+
+## Godot rules
+
+- Godot types are `partial` and the class name matches the file name.
+- Use the generated `SignalName.*` and `MethodName.*` constants. Unsubscribe handlers in `_ExitTree`.
+- Commit every `.uid` file, including `.cs.uid`.
+- Agents are plain data in Core. Do not create one node per simulated agent.
+- Do not add third-party packages to Core without asking.
+
+## Workflow
+
+- Work is tracked in GitHub issues and milestones (`gh issue list`). Check them rather than assuming state.
+- For a non-trivial issue: plan first, write failing tests, implement, run format and tests, commit, push, confirm CI is green, then close the issue with a summary.
+- Commit in groups of related files with a short imperative message. Commit to `main` for now, pushing only when asked.
+- Keep shell commands simple so they do not trigger extra permission prompts.
+
+## Background
+
+Research reports live outside the repo in `/Users/sushi/dev/reports/`: `Airport manager game research.md` and `Godot C# conventions and tooling.md`. Open evidence gaps are tracked as `spike` issues.
