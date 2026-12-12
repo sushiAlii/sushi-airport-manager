@@ -1,0 +1,11 @@
+.godot/
+*.translation
+bin/
+obj/
+.vs/
+.idea/
+*.user
+export/
+build/
+TestResults/
+.DS_Store
