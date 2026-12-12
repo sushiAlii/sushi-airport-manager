@@ -42,8 +42,12 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 ## Workflow
 
 - Work is tracked in GitHub issues and milestones (`gh issue list`). Check them rather than assuming state.
-- For a non-trivial issue: plan first, write failing tests, implement, run format and tests, commit, push, confirm CI is green, then close the issue with a summary.
-- Commit in groups of related files with a short imperative message. Commit to `main` for now, pushing only when asked.
+- For a non-trivial issue: plan first, write failing tests, implement, run format and tests, commit, open a pull request, review it, confirm CI is green, merge, and the issue closes itself.
+- Never push to `main` directly. GitHub cannot enforce this on a free private repo, so it is a rule for us to keep.
+- One branch per issue, named `<type>/<short-description>` such as `feat/flight-schedule` or `chore/pull-request-workflow`.
+- Open the PR with `Closes #N` in the body and the template filled in. Run `/code-review` on it before merging.
+- Squash merge. Merge only when the user says to, and only after CI is green.
+- Commit in groups of related files with a short imperative message. Push branches freely, and ask before merging.
 - Keep shell commands simple so they do not trigger extra permission prompts.
 
 ## Background
