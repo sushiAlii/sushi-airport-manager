@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Time;
 
@@ -12,7 +13,8 @@ public sealed class AirfieldValidationTests
 
     private static Runway RunwayAt(int id, int node) => new(new RunwayId(id), $"R{id}", Node(node));
 
-    private static Gate GateAt(int id, int node) => new(new GateId(id), $"G{id}", Node(node));
+    private static Gate GateAt(int id, int node) =>
+        new(new GateId(id), $"G{id}", Node(node), AircraftSizeClass.Medium);
 
     private static AirfieldDraft ValidDraft() => new(
         Nodes: [Node(1), Node(2), Node(3)],

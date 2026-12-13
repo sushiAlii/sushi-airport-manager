@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Time;
 
@@ -15,7 +16,7 @@ public sealed class AirfieldTaxiTimeTests
         var draft = new AirfieldDraft(
             Nodes: [Node(1), Node(2), Node(3), Node(4)],
             Runways: [new Runway(new RunwayId(1), "R1", Node(1))],
-            Gates: [new Gate(new GateId(1), "G1", Node(2))],
+            Gates: [new Gate(new GateId(1), "G1", Node(2), AircraftSizeClass.Medium)],
             Edges: [.. edges]);
 
         return Airfield.Create(draft).Value;
