@@ -8,15 +8,19 @@ namespace SushiAirportManager.Core.Operations;
 
 public sealed class DaySimulation
 {
+    private static readonly Comparer<FlightId> _byId = Comparer<FlightId>.Create((left, right) => left.Value.CompareTo(right.Value));
+
     private readonly Airfield _airfield;
     private readonly DayRules _rules;
+    private readonly Func<Flight, FlightLuck> _luckOf;
     private readonly EventScheduler _scheduler;
     private readonly RunwaySimulation _runway;
-    private readonly Dictionary<FlightId, FlightProgress> _progress;
-    private readonly List<FlightId> _outcomeOrder;
+    private readonly Dictionary<FlightId, FlightProgress> _progress = [];
+    private readonly List<FlightId> _outcomeOrder = [];
     private readonly Dictionary<GateId, Gate> _gates;
     private readonly Dictionary<RunwayId, Runway> _runways;
     private readonly GateBoard _board;
+    private SimulationTime _now = SimulationTime.Zero;
 
     public DaySimulation(Schedule schedule, DayRules rules, ulong seed)
         : this(schedule, rules, flight => FlightLuck.Draw(rules, seed, flight))
@@ -27,17 +31,16 @@ public sealed class DaySimulation
     {
         _airfield = schedule.Airfield;
         _rules = rules;
+        _luckOf = luckOf;
         _gates = _airfield.Gates.ToDictionary(gate => gate.Id);
         _runways = _airfield.Runways.ToDictionary(runway => runway.Id);
         _board = new GateBoard(_airfield.Gates);
         _scheduler = new EventScheduler(Dispatch);
         _runway = new RunwaySimulation(_airfield, rules.Runway, OnRunwayAssigned, _scheduler);
-        _progress = schedule.Flights.ToDictionary(flight => flight.Id, flight => new FlightProgress(flight, luckOf(flight)));
-        _outcomeOrder = [.. schedule.Flights.Select(flight => flight.Id).OrderBy(id => id.Value)];
 
         foreach (var flight in schedule.Flights)
         {
-            ScheduleApproach(_progress[flight.Id]);
+            Add(flight);
         }
     }
 
@@ -45,12 +48,64 @@ public sealed class DaySimulation
 
     public IReadOnlyList<RunwayMovement> RunwayMovements => _runway.Movements;
 
-    public void RunUntil(SimulationTime now) => _scheduler.RunDueEvents(now);
+    public SimulationTime Now => _now;
+
+    public SimulationTime ApproachTimeOf(Flight flight) => ApproachTimeOf(flight, _luckOf(flight));
+
+    public void Add(Flight flight)
+    {
+        if (_progress.ContainsKey(flight.Id))
+        {
+            throw new ArgumentException($"Flight {flight.Id.Value} is already in the simulation.", nameof(flight));
+        }
+
+        if (!_gates.ContainsKey(flight.Gate))
+        {
+            throw new ArgumentException(
+                $"Flight {flight.Id.Value} uses gate {flight.Gate.Value}, which the airfield does not have.",
+                nameof(flight));
+        }
+
+        var progress = new FlightProgress(flight, _luckOf(flight));
+        var approachAt = ApproachTimeOf(flight, progress.Luck);
+
+        if (approachAt < _now)
+        {
+            throw new InvalidOperationException(
+                $"Flight {flight.Id.Value} would begin its approach at {approachAt.Milliseconds} ms, before the simulation's {_now.Milliseconds} ms.");
+        }
+
+        _progress.Add(flight.Id, progress);
+        _outcomeOrder.Insert(~_outcomeOrder.BinarySearch(flight.Id, _byId), flight.Id);
+        ScheduleApproach(progress, approachAt);
+    }
+
+    public bool RemoveScheduled(FlightId flight)
+    {
+        if (!_progress.TryGetValue(flight, out var progress) || progress.Status != FlightStatus.Scheduled)
+        {
+            return false;
+        }
+
+        _scheduler.Cancel(progress.ApproachEvent);
+        _scheduler.Cancel(progress.FuelLimitEvent);
+        _progress.Remove(flight);
+        _outcomeOrder.Remove(flight);
+        return true;
+    }
+
+    public void RunUntil(SimulationTime now)
+    {
+        _scheduler.RunDueEvents(now);
+        _now = SimulationTime.Max(_now, now);
+    }
 
     public void RunToEnd() => _scheduler.RunDueEvents(new SimulationTime(long.MaxValue));
 
     private void Dispatch(SimulationEvent simulationEvent, SimulationTime at)
     {
+        _now = SimulationTime.Max(_now, at);
+
         switch (simulationEvent)
         {
             case MovementRequested or RunwayDispatchDue:
@@ -79,17 +134,20 @@ public sealed class DaySimulation
         }
     }
 
-    private void ScheduleApproach(FlightProgress progress)
+    private SimulationTime ApproachTimeOf(Flight flight, FlightLuck luck)
     {
-        var flight = progress.Flight;
         var lead = NearestRunwayTime(_gates[flight.Gate]).Plus(_rules.Runway.OccupancyFor(MovementKind.Arrival, flight.Size));
-        var requestAt = SimulationTime.Max(
-            SimulationTime.Zero,
-            flight.Arrival.Minus(lead).Plus(progress.Luck.InboundLateness));
+
+        return SimulationTime.Max(SimulationTime.Zero, flight.Arrival.Minus(lead).Plus(luck.InboundLateness));
+    }
+
+    private void ScheduleApproach(FlightProgress progress, SimulationTime requestAt)
+    {
+        var flightId = progress.Flight.Id;
 
         progress.ArrivalRequestedAt = requestAt;
-        progress.ApproachEvent = _scheduler.Schedule(requestAt, new ApproachBegins(flight.Id));
-        progress.FuelLimitEvent = _scheduler.Schedule(requestAt.Plus(_rules.MaxHolding), new FuelLimitReached(flight.Id));
+        progress.ApproachEvent = _scheduler.Schedule(requestAt, new ApproachBegins(flightId));
+        progress.FuelLimitEvent = _scheduler.Schedule(requestAt.Plus(_rules.MaxHolding), new FuelLimitReached(flightId));
     }
 
     private void BeginApproach(FlightProgress progress, SimulationTime at)
