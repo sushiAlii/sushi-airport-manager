@@ -60,6 +60,17 @@ public sealed class DaySimulation
 
     public bool Contains(FlightId flight) => _progress.ContainsKey(flight);
 
+    public IReadOnlyList<LiveFlight> LiveFlights() =>
+        [
+            .. _outcomeOrder
+                .Select(id => _progress[id])
+                .Where(progress => progress.Status is not (FlightStatus.Scheduled or FlightStatus.Diverted))
+                .Select(progress => new LiveFlight(progress.Flight, progress.ToOutcome(), progress.ArrivalMovement, progress.DepartureMovement)),
+        ];
+
+    public WaitingOrder Waiting() =>
+        new(_runway.WaitingFor(MovementKind.Arrival), _runway.WaitingFor(MovementKind.Departure), _board.HoldOrder);
+
     public FlightOutcome OutcomeOf(FlightId flight) =>
         _progress.TryGetValue(flight, out var progress)
             ? progress.ToOutcome()

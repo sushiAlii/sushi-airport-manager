@@ -25,6 +25,8 @@ internal sealed class GateBoard(IEnumerable<Gate> gates)
     public bool Vacate(GateId gate, FlightId flight) =>
         _occupancies.TryGetValue(gate, out var occupancy) && occupancy.Flight == flight && _occupancies.Remove(gate);
 
+    public IReadOnlyList<FlightId> HoldOrder => [.. _holders.Select(holder => holder.Flight.Id)];
+
     public void Hold(FlightProgress progress) => _holders.Add(progress);
 
     public FlightProgress? TakeHolderFor(Gate gate)

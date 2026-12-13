@@ -1,6 +1,7 @@
 using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
@@ -15,6 +16,7 @@ public sealed class AirportSimulation
     private readonly List<AppliedCommand> _applied = [];
     private readonly List<LedgerEntry> _ledger = [];
     private readonly ScoringRules _scoring;
+    private readonly LiveViewBuilder _viewBuilder;
     private int _milestonesSeen;
     private Timetable _timetable;
     private GeneratorCursor _cursor;
@@ -28,6 +30,7 @@ public sealed class AirportSimulation
         ArgumentNullException.ThrowIfNull(scoring);
 
         _scoring = scoring;
+        _viewBuilder = new LiveViewBuilder(timetable.Airfield);
         _timetable = timetable;
         _engine = new DaySimulation(Schedule.Create([], timetable.Airfield).Value, rules, seed);
         _time = startAt;
@@ -52,6 +55,8 @@ public sealed class AirportSimulation
     public IReadOnlyList<AppliedCommand> CommandLog => _applied;
 
     public IReadOnlyList<LedgerEntry> Ledger => _ledger;
+
+    public ReplaySnapshot View() => _viewBuilder.Build(_time, _engine.LiveFlights(), _engine.Waiting());
 
     public IReadOnlyList<FlightMilestone> Milestones => _engine.Milestones;
 
