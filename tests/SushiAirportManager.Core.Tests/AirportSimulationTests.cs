@@ -1,6 +1,7 @@
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Tests;
@@ -12,7 +13,7 @@ public sealed class AirportSimulationTests
     private static SimulationTime Hours(double hours) => SimulationTime.FromSeconds(hours * 3_600);
 
     private static AirportSimulation Airport(bool calm = true, SimulationTime? startAt = null) =>
-        new(SampleTimetables.MorningRush(), calm ? DayRules.Calm : DayRules.Default, Seed, startAt ?? SimulationTime.Zero);
+        new(SampleTimetables.MorningRush(), calm ? DayRules.Calm : DayRules.Default, ScoringRules.Default, Seed, startAt ?? SimulationTime.Zero);
 
     private static void RunFor(AirportSimulation airport, int frames, double frameSeconds = 1.0)
     {
@@ -211,7 +212,7 @@ public sealed class AirportSimulationTests
     public void A_different_seed_gives_a_different_day()
     {
         var first = Airport(calm: false);
-        var second = new AirportSimulation(SampleTimetables.MorningRush(), DayRules.Default, Seed + 1, SimulationTime.Zero);
+        var second = new AirportSimulation(SampleTimetables.MorningRush(), DayRules.Default, ScoringRules.Default, Seed + 1, SimulationTime.Zero);
 
         RunFor(first, 14 * 60);
         RunFor(second, 14 * 60);

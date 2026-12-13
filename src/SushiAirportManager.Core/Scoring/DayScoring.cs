@@ -7,19 +7,6 @@ namespace SushiAirportManager.Core.Scoring;
 
 public static class DayScoring
 {
-    private static readonly DelayCause[] _arrivalCauses =
-    [
-        DelayCause.InboundLate,
-        DelayCause.AirborneHolding,
-        DelayCause.GateWait,
-    ];
-
-    private static readonly DelayCause[] _departureCauses =
-    [
-        DelayCause.Reactionary,
-        DelayCause.TurnaroundOverrun,
-    ];
-
     public static DayScore Score(Schedule schedule, IReadOnlyList<FlightOutcome> outcomes, ScoringRules rules)
     {
         RequireOneOutcomePerFlight(schedule, outcomes);
@@ -60,8 +47,8 @@ public static class DayScoring
         }
 
         return new FlightScore(
-            ArrivalOnTime: IsOnTime(outcome.ArrivalDelay, rules),
-            DepartureOnTime: IsOnTime(outcome.DepartureDelay, rules),
+            ArrivalOnTime: rules.IsOnTime(outcome.ArrivalDelay),
+            DepartureOnTime: rules.IsOnTime(outcome.DepartureDelay),
             Landing: landingFee,
             PassengerRevenue: passengerRevenue,
             Passengers: fees.PassengersFor(flight.Size),
@@ -70,22 +57,16 @@ public static class DayScoring
 
     private static IEnumerable<FlightProblem> LateProblems(FlightOutcome outcome, ScoringRules rules)
     {
-        if (outcome.ArrivalDelay is { } arrivalDelay && !IsOnTime(arrivalDelay, rules))
+        if (outcome.ArrivalDelay is { } arrivalDelay && !rules.IsOnTime(arrivalDelay))
         {
-            yield return new LateArrival(outcome.Flight, arrivalDelay, CausesIn(outcome, _arrivalCauses));
+            yield return new LateArrival(outcome.Flight, arrivalDelay, DelayCauses.OfArrival(outcome));
         }
 
-        if (outcome.DepartureDelay is { } departureDelay && !IsOnTime(departureDelay, rules))
+        if (outcome.DepartureDelay is { } departureDelay && !rules.IsOnTime(departureDelay))
         {
-            yield return new LateDeparture(outcome.Flight, departureDelay, CausesIn(outcome, _departureCauses));
+            yield return new LateDeparture(outcome.Flight, departureDelay, DelayCauses.OfDeparture(outcome));
         }
     }
-
-    private static IReadOnlyList<DelaySegment> CausesIn(FlightOutcome outcome, DelayCause[] causes) =>
-        [.. outcome.Delays.Where(segment => causes.Contains(segment.Cause))];
-
-    private static bool IsOnTime(SimulationTime? delay, ScoringRules rules) =>
-        delay is { } late && late < rules.OnTimeThreshold;
 
     private static void RequireOneOutcomePerFlight(Schedule schedule, IReadOnlyList<FlightOutcome> outcomes)
     {

@@ -2,6 +2,7 @@ using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Runways;
+using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Live;
@@ -12,16 +13,22 @@ public sealed class AirportSimulation
     private readonly DaySimulation _engine;
     private readonly List<AppliedCommand> _pending = [];
     private readonly List<AppliedCommand> _applied = [];
+    private readonly List<LedgerEntry> _ledger = [];
+    private readonly List<LedgerEntry> _waiting = [];
+    private readonly ScoringRules _scoring;
+    private int _milestonesSeen;
     private Timetable _timetable;
     private GeneratorCursor _cursor;
     private SimulationTime _time;
     private long _nextCommandSequence = 1;
 
-    public AirportSimulation(Timetable timetable, DayRules rules, ulong seed, SimulationTime startAt)
+    public AirportSimulation(Timetable timetable, DayRules rules, ScoringRules scoring, ulong seed, SimulationTime startAt)
     {
         ArgumentNullException.ThrowIfNull(timetable);
         ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(scoring);
 
+        _scoring = scoring;
         _timetable = timetable;
         _engine = new DaySimulation(Schedule.Create([], timetable.Airfield).Value, rules, seed);
         _time = startAt;
@@ -44,6 +51,8 @@ public sealed class AirportSimulation
     public int PendingCommandCount => _pending.Count;
 
     public IReadOnlyList<AppliedCommand> CommandLog => _applied;
+
+    public IReadOnlyList<LedgerEntry> Ledger => _ledger;
 
     public IReadOnlyList<FlightMilestone> Milestones => _engine.Milestones;
 
@@ -132,6 +141,48 @@ public sealed class AirportSimulation
         Tick++;
         PullFlights();
         _engine.RunUntil(_time);
+        CollectLedger();
+        ReleaseLedger();
+    }
+
+    private void CollectLedger()
+    {
+        var milestones = _engine.Milestones;
+
+        while (_milestonesSeen < milestones.Count)
+        {
+            var milestone = milestones[_milestonesSeen++];
+            var entry = LedgerWriter.EntryFor(milestone, _engine.OutcomeOf(milestone.Flight), _scoring);
+
+            if (entry is not null)
+            {
+                _waiting.Add(entry);
+            }
+        }
+    }
+
+    private void ReleaseLedger()
+    {
+        while (NextDue() is var next and >= 0)
+        {
+            _ledger.Add(_waiting[next]);
+            _waiting.RemoveAt(next);
+        }
+    }
+
+    private int NextDue()
+    {
+        var next = -1;
+
+        for (var index = 0; index < _waiting.Count; index++)
+        {
+            if (_waiting[index].At <= _time && (next < 0 || _waiting[index].At < _waiting[next].At))
+            {
+                next = index;
+            }
+        }
+
+        return next;
     }
 
     private void PullFlights()
