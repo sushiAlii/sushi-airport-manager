@@ -43,7 +43,7 @@ public sealed class DayReplay
             markers.Add(MarkerFor(flight, QueuePositionOf(flight, onTheAirfield), time));
         }
 
-        return new ReplaySnapshot(time, markers, CountsOf(markers));
+        return new ReplaySnapshot(time, markers, QueueCounts.Of(markers));
     }
 
     private List<ActiveFlight> FlightsOnTheAirfieldAt(SimulationTime time)
@@ -67,34 +67,10 @@ public sealed class DayReplay
             flight.Flight.Airline,
             flight.Flight.Size,
             flight.Stage.Placement,
-            PositionIn(flight.Stage, time),
+            flight.Stage.PositionAt(time),
             flight.Stage.Runway,
             queuePosition,
-            BehindAt(flight.Outcome, time));
-
-    private static RoutePoint PositionIn(ReplayStage stage, SimulationTime time) =>
-        stage switch
-        {
-            { Route: { } route } => route.PointAt(time.Minus(stage.From)),
-            { Placement: Placement.Landing or Placement.TakingOff } =>
-                new RoutePoint(stage.Node, stage.Node, ProgressThrough(stage, time)),
-            _ => new RoutePoint(stage.Node, stage.Node, 0),
-        };
-
-    private static double ProgressThrough(ReplayStage stage, SimulationTime time) =>
-        (double)(time.Milliseconds - stage.From.Milliseconds) / (stage.Until.Milliseconds - stage.From.Milliseconds);
-
-    private static SimulationTime BehindAt(FlightOutcome outcome, SimulationTime time)
-    {
-        var lateness = outcome switch
-        {
-            { OffBlock: { } offBlock } when time >= offBlock => offBlock.Minus(outcome.ScheduledDeparture),
-            { InBlock: { } inBlock } when time >= inBlock => time.Minus(outcome.ScheduledDeparture),
-            _ => time.Minus(outcome.ScheduledArrival),
-        };
-
-        return SimulationTime.Max(SimulationTime.Zero, lateness);
-    }
+            FlightLateness.At(flight.Outcome, time));
 
     private static int QueuePositionOf(ActiveFlight flight, List<ActiveFlight> everyone)
     {
@@ -125,41 +101,6 @@ public sealed class DayReplay
     private static bool LeavesBefore(ActiveFlight first, ActiveFlight second) =>
         first.Stage.Until < second.Stage.Until
         || (first.Stage.Until == second.Stage.Until && first.Outcome.Flight.Value < second.Outcome.Flight.Value);
-
-    private static QueueCounts CountsOf(List<FlightMarker> markers)
-    {
-        var airborne = 0;
-        var waitingForGate = 0;
-        var queuedForTakeoff = 0;
-        var atGates = 0;
-
-        foreach (var marker in markers)
-        {
-            switch (marker.Placement)
-            {
-                case Placement.Airborne:
-                    airborne++;
-                    break;
-                case Placement.WaitingAtStand:
-                    waitingForGate++;
-                    break;
-                case Placement.QueuedForTakeoff:
-                    queuedForTakeoff++;
-                    break;
-                case Placement.AtGate:
-                    atGates++;
-                    break;
-                case Placement.Landing:
-                case Placement.TakingOff:
-                case Placement.Taxiing:
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(markers), marker.Placement, "Unknown placement.");
-            }
-        }
-
-        return new QueueCounts(airborne, waitingForGate, queuedForTakeoff, atGates);
-    }
 
     private sealed record ActiveFlight(Flight Flight, FlightOutcome Outcome, ReplayStage Stage);
 }
