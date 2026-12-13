@@ -38,9 +38,10 @@ internal sealed class TaxiGraph
         return visited;
     }
 
-    public SimulationTime? ShortestTime(TaxiNodeId from, TaxiNodeId to)
+    public TaxiRoute? ShortestRoute(TaxiNodeId from, TaxiNodeId to)
     {
         var bestKnown = new Dictionary<TaxiNodeId, SimulationTime> { [from] = SimulationTime.Zero };
+        var arrivedBy = new Dictionary<TaxiNodeId, (TaxiNodeId Previous, SimulationTime LegTime)>();
         var pending = new PriorityQueue<TaxiNodeId, SimulationTime>();
         pending.Enqueue(from, SimulationTime.Zero);
 
@@ -48,7 +49,7 @@ internal sealed class TaxiGraph
         {
             if (node == to)
             {
-                return elapsed;
+                return RouteTo(to, arrivedBy);
             }
 
             if (elapsed > bestKnown[node])
@@ -63,12 +64,34 @@ internal sealed class TaxiGraph
                 if (!bestKnown.TryGetValue(next, out var known) || candidate < known)
                 {
                     bestKnown[next] = candidate;
+                    arrivedBy[next] = (node, travelTime);
                     pending.Enqueue(next, candidate);
                 }
             }
         }
 
         return null;
+    }
+
+    private static TaxiRoute RouteTo(
+        TaxiNodeId destination,
+        Dictionary<TaxiNodeId, (TaxiNodeId Previous, SimulationTime LegTime)> arrivedBy)
+    {
+        var nodes = new List<TaxiNodeId> { destination };
+        var legTimes = new List<SimulationTime>();
+        var current = destination;
+
+        while (arrivedBy.TryGetValue(current, out var step))
+        {
+            nodes.Add(step.Previous);
+            legTimes.Add(step.LegTime);
+            current = step.Previous;
+        }
+
+        nodes.Reverse();
+        legTimes.Reverse();
+
+        return new TaxiRoute(nodes, legTimes);
     }
 
     private void Connect(TaxiNodeId from, TaxiNodeId to, SimulationTime travelTime)
