@@ -47,6 +47,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - One branch per issue, named `<type>/<short-description>` such as `feat/flight-schedule` or `chore/pull-request-workflow`.
 - Open the PR with `Closes #N` in the body and the template filled in. Run `/code-review` on it before merging.
 - Squash merge. Merge only when the user says to, and only after CI is green.
+- Before asking to merge, outline the PR in chat so the user does not need to open GitHub: title, linked issue, commits, files by area with line counts, what it adds, review findings and how each was handled, CI status, and the squash commit message.
 - Commit messages follow Conventional Commits: `type(scope): subject`, with types such as `feat`, `fix`, `test`, `refactor`, `chore`, `docs`, `ci`. The scope names the area, for example `core`, `game`, `airfield`, `ci`, `workflow`, and new scopes are fine. The subject is imperative and starts lowercase, but identifiers and acronyms keep their case.
 - A commit body is optional, at most 3 lines, and says why, not what. Keep it concise. The squash merge commit follows the same rules, and its subject ends with the PR number, such as `feat(flights): add wake separation table (#123)`. GitHub's default squash body joins every commit message, so always set the subject and body explicitly with `gh pr merge --squash --subject ... --body-file ...`.
 - Commit in groups of related files. Push branches freely, and ask before merging.
