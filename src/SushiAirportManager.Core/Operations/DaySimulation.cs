@@ -37,7 +37,7 @@ public sealed class DaySimulation
 
         foreach (var flight in schedule.Flights)
         {
-            RequestArrival(_progress[flight.Id]);
+            ScheduleApproach(_progress[flight.Id]);
         }
     }
 
@@ -55,6 +55,9 @@ public sealed class DaySimulation
         {
             case MovementRequested or RunwayDispatchDue:
                 _runway.Handle(simulationEvent, at);
+                break;
+            case ApproachBegins approach:
+                BeginApproach(_progress[approach.Flight], at);
                 break;
             case FuelLimitReached fuel:
                 CheckFuel(_progress[fuel.Flight], at);
@@ -76,7 +79,7 @@ public sealed class DaySimulation
         }
     }
 
-    private void RequestArrival(FlightProgress progress)
+    private void ScheduleApproach(FlightProgress progress)
     {
         var flight = progress.Flight;
         var lead = NearestRunwayTime(_gates[flight.Gate]).Plus(_rules.Runway.OccupancyFor(MovementKind.Arrival, flight.Size));
@@ -84,11 +87,19 @@ public sealed class DaySimulation
             SimulationTime.Zero,
             flight.Arrival.Minus(lead).Plus(progress.Luck.InboundLateness));
 
-        var fuelLimitAt = requestAt.Plus(_rules.MaxHolding);
-
         progress.ArrivalRequestedAt = requestAt;
-        _runway.Request(new MovementRequest(flight.Id, MovementKind.Arrival, flight.Size, requestAt));
-        _scheduler.Schedule(fuelLimitAt, new FuelLimitReached(flight.Id));
+        progress.ApproachEvent = _scheduler.Schedule(requestAt, new ApproachBegins(flight.Id));
+        progress.FuelLimitEvent = _scheduler.Schedule(requestAt.Plus(_rules.MaxHolding), new FuelLimitReached(flight.Id));
+    }
+
+    private void BeginApproach(FlightProgress progress, SimulationTime at)
+    {
+        var flight = progress.Flight;
+
+        progress.Status = FlightStatus.Inbound;
+        _runway.Handle(
+            new MovementRequested(new MovementRequest(flight.Id, MovementKind.Arrival, flight.Size, progress.ArrivalRequestedAt)),
+            at);
     }
 
     private void CheckFuel(FlightProgress progress, SimulationTime time)
