@@ -18,8 +18,11 @@ public sealed class RunwaySimulation
     private SimulationTime _clock = SimulationTime.Zero;
 
     public RunwaySimulation(Airfield airfield, RunwayTimings timings, Action<RunwayMovement> onAssigned)
-        : this(airfield, timings, onAssigned, new EventScheduler())
     {
+        _scheduler = new EventScheduler(Handle);
+        _timings = timings;
+        _onAssigned = onAssigned;
+        _lanes = LanesOf(airfield);
     }
 
     public RunwaySimulation(
@@ -28,10 +31,11 @@ public sealed class RunwaySimulation
         Action<RunwayMovement> onAssigned,
         EventScheduler scheduler)
     {
+        ArgumentNullException.ThrowIfNull(scheduler);
         _scheduler = scheduler;
         _timings = timings;
         _onAssigned = onAssigned;
-        _lanes = [.. airfield.Runways.OrderBy(runway => runway.Id.Value).Select(runway => new RunwayLane(runway.Id))];
+        _lanes = LanesOf(airfield);
     }
 
     public IReadOnlyList<RunwayMovement> Movements => _movements;
@@ -46,7 +50,22 @@ public sealed class RunwaySimulation
                 "A request cannot be earlier than the simulation clock.");
         }
 
-        _scheduler.Schedule(request.RequestedAt, () => Receive(request));
+        _scheduler.Schedule(request.RequestedAt, new MovementRequested(request));
+    }
+
+    public void Handle(SimulationEvent simulationEvent, SimulationTime at)
+    {
+        switch (simulationEvent)
+        {
+            case MovementRequested requested:
+                Receive(requested.Request);
+                break;
+            case RunwayDispatchDue:
+                Dispatch(at);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(simulationEvent), simulationEvent, "Not a runway event.");
+        }
     }
 
     public void RunUntil(SimulationTime now)
@@ -81,7 +100,7 @@ public sealed class RunwaySimulation
     {
         if (_dispatchTimes.Add(time))
         {
-            _scheduler.Schedule(time, () => Dispatch(time));
+            _scheduler.Schedule(time, new RunwayDispatchDue());
         }
     }
 
@@ -145,6 +164,9 @@ public sealed class RunwaySimulation
             ? Later(gap, _timings.ApproachSpacing)
             : gap;
     }
+
+    private static List<RunwayLane> LanesOf(Airfield airfield) =>
+        [.. airfield.Runways.OrderBy(runway => runway.Id.Value).Select(runway => new RunwayLane(runway.Id))];
 
     private static SimulationTime Later(SimulationTime first, SimulationTime second) =>
         first >= second ? first : second;

@@ -10,9 +10,10 @@ public sealed class DaySimulation
 {
     private readonly Airfield _airfield;
     private readonly DayRules _rules;
-    private readonly EventScheduler _scheduler = new();
+    private readonly EventScheduler _scheduler;
     private readonly RunwaySimulation _runway;
     private readonly Dictionary<FlightId, FlightProgress> _progress;
+    private readonly List<FlightId> _outcomeOrder;
     private readonly Dictionary<GateId, Gate> _gates;
     private readonly Dictionary<RunwayId, Runway> _runways;
     private readonly GateBoard _board;
@@ -29,23 +30,51 @@ public sealed class DaySimulation
         _gates = _airfield.Gates.ToDictionary(gate => gate.Id);
         _runways = _airfield.Runways.ToDictionary(runway => runway.Id);
         _board = new GateBoard(_airfield.Gates);
+        _scheduler = new EventScheduler(Dispatch);
         _runway = new RunwaySimulation(_airfield, rules.Runway, OnRunwayAssigned, _scheduler);
         _progress = schedule.Flights.ToDictionary(flight => flight.Id, flight => new FlightProgress(flight, luckOf(flight)));
+        _outcomeOrder = [.. schedule.Flights.Select(flight => flight.Id).OrderBy(id => id.Value)];
 
-        foreach (var progress in _progress.Values)
+        foreach (var flight in schedule.Flights)
         {
-            RequestArrival(progress);
+            RequestArrival(_progress[flight.Id]);
         }
     }
 
-    public IReadOnlyList<FlightOutcome> Outcomes =>
-        [.. _progress.Values.OrderBy(progress => progress.Flight.Id.Value).Select(progress => progress.ToOutcome())];
+    public IReadOnlyList<FlightOutcome> Outcomes => [.. _outcomeOrder.Select(id => _progress[id].ToOutcome())];
 
     public IReadOnlyList<RunwayMovement> RunwayMovements => _runway.Movements;
 
     public void RunUntil(SimulationTime now) => _scheduler.RunDueEvents(now);
 
     public void RunToEnd() => _scheduler.RunDueEvents(new SimulationTime(long.MaxValue));
+
+    private void Dispatch(SimulationEvent simulationEvent, SimulationTime at)
+    {
+        switch (simulationEvent)
+        {
+            case MovementRequested or RunwayDispatchDue:
+                _runway.Handle(simulationEvent, at);
+                break;
+            case FuelLimitReached fuel:
+                CheckFuel(_progress[fuel.Flight], at);
+                break;
+            case StandReached stand:
+                ReachStand(_progress[stand.Flight], at);
+                break;
+            case ArrivedAtGate arrived:
+                ArriveAtGate(_progress[arrived.Flight], at);
+                break;
+            case PushbackDue pushback:
+                PushBack(_progress[pushback.Flight], at);
+                break;
+            case GateReleased released:
+                ReleaseGate(released.Gate, released.Flight, at);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(simulationEvent), simulationEvent, "Unknown simulation event.");
+        }
+    }
 
     private void RequestArrival(FlightProgress progress)
     {
@@ -59,7 +88,7 @@ public sealed class DaySimulation
 
         progress.ArrivalRequestedAt = requestAt;
         _runway.Request(new MovementRequest(flight.Id, MovementKind.Arrival, flight.Size, requestAt));
-        _scheduler.Schedule(fuelLimitAt, () => CheckFuel(progress, fuelLimitAt));
+        _scheduler.Schedule(fuelLimitAt, new FuelLimitReached(flight.Id));
     }
 
     private void CheckFuel(FlightProgress progress, SimulationTime time)
@@ -92,7 +121,7 @@ public sealed class DaySimulation
         var reachesStandAt = movement.Vacated.Plus(taxiIn);
 
         progress.Landing = movement.Start;
-        _scheduler.Schedule(reachesStandAt, () => ReachStand(progress, reachesStandAt));
+        _scheduler.Schedule(reachesStandAt, new StandReached(progress.Flight.Id));
     }
 
     private void ReachStand(FlightProgress progress, SimulationTime time)
@@ -120,7 +149,7 @@ public sealed class DaySimulation
         progress.GateAssignedAt = from;
         progress.Status = FlightStatus.Inbound;
         _board.Reserve(gate.Id, progress.Flight.Id);
-        _scheduler.Schedule(inBlockAt, () => ArriveAtGate(progress, inBlockAt));
+        _scheduler.Schedule(inBlockAt, new ArrivedAtGate(progress.Flight.Id));
     }
 
     private void ArriveAtGate(FlightProgress progress, SimulationTime time)
@@ -132,8 +161,8 @@ public sealed class DaySimulation
         progress.InBlock = time;
         progress.Status = FlightStatus.AtGate;
         _board.OccupyUntil(gate, progress.Flight.Id, releasedAt);
-        _scheduler.Schedule(offBlockAt, () => PushBack(progress, offBlockAt));
-        _scheduler.Schedule(releasedAt, () => ReleaseGate(gate, progress.Flight.Id, releasedAt));
+        _scheduler.Schedule(offBlockAt, new PushbackDue(progress.Flight.Id));
+        _scheduler.Schedule(releasedAt, new GateReleased(gate, progress.Flight.Id));
     }
 
     private void ReleaseGate(GateId gateId, FlightId leaving, SimulationTime time)

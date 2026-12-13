@@ -73,18 +73,29 @@ public sealed class RunwayWithdrawTests
     }
 
     [Fact]
-    public void Two_simulations_on_one_scheduler_run_in_a_single_timeline()
+    public void Runway_events_and_other_events_run_in_a_single_timeline()
     {
-        var scheduler = new EventScheduler();
-        var first = new RunwaySimulation(SampleAirfields.Prototype(), RunwayTimings.Default, _ => { }, scheduler);
-        var second = new RunwaySimulation(SampleAirfields.Prototype(), RunwayTimings.Default, _ => { }, scheduler);
-        var seenAtFiveSeconds = -1;
-        first.Request(Departure(1, AircraftSizeClass.Medium, 0));
-        second.Request(Departure(2, AircraftSizeClass.Medium, 0));
-        scheduler.Schedule(Seconds(5), () => seenAtFiveSeconds = first.Movements.Count + second.Movements.Count);
+        RunwaySimulation? runway = null;
+        var movementsSeenAtFiveSeconds = -1;
+        var scheduler = new EventScheduler((simulationEvent, at) =>
+        {
+            if (simulationEvent is Probe)
+            {
+                movementsSeenAtFiveSeconds = runway!.Movements.Count;
+            }
+            else
+            {
+                runway!.Handle(simulationEvent, at);
+            }
+        });
+        runway = new RunwaySimulation(SampleAirfields.Prototype(), RunwayTimings.Default, _ => { }, scheduler);
+        runway.Request(Departure(1, AircraftSizeClass.Medium, 0));
+        scheduler.Schedule(Seconds(5), new Probe());
 
         scheduler.RunDueEvents(_endOfDay);
 
-        Assert.Equal(2, seenAtFiveSeconds);
+        Assert.Equal(1, movementsSeenAtFiveSeconds);
     }
+
+    private sealed record Probe : SimulationEvent;
 }
