@@ -1,7 +1,7 @@
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
-using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Time;
 
@@ -36,29 +36,29 @@ internal sealed class LiveViewBuilder(Airfield airfield)
         return new LiveSnapshot(time, markers, QueueCounts.Of(markers));
     }
 
-    private ReplayStage? StageOf(LiveFlight flight, SimulationTime time) =>
+    private FlightStage? StageOf(LiveFlight flight, SimulationTime time) =>
         flight switch
         {
             { Departure: { } departure } => TakingOff(departure, time),
             { Outcome: { DepartureRequested: { } requested, OffBlock: { } offBlock, ActualGate: { } gate } } =>
                 AfterPushback(gate, offBlock, requested, time),
             { Outcome: { InBlock: { } inBlock, ActualGate: { } gate } } =>
-                new ReplayStage(Placement.AtGate, inBlock, _open, StandOf(gate)),
+                new FlightStage(Placement.AtGate, inBlock, _open, StandOf(gate)),
             { Outcome: { GateAssigned: { } assigned, ActualGate: { } gate, PlannedGate: var planned } } =>
-                new ReplayStage(Placement.Taxiing, assigned, _open, StandOf(planned), _routes.RouteBetween(StandOf(planned), StandOf(gate))),
+                new FlightStage(Placement.Taxiing, assigned, _open, StandOf(planned), _routes.RouteBetween(StandOf(planned), StandOf(gate))),
             { Outcome: { StandReached: { } reached, PlannedGate: var planned } } =>
-                new ReplayStage(Placement.WaitingAtStand, reached, _open, StandOf(planned)),
+                new FlightStage(Placement.WaitingAtStand, reached, _open, StandOf(planned)),
             { Arrival: { } arrival } => AfterLanding(arrival, flight.Outcome.PlannedGate, time),
-            _ => new ReplayStage(
+            _ => new FlightStage(
                 Placement.Airborne,
                 flight.Outcome.ArrivalRequested,
                 _open,
                 _routes.NearestThreshold(StandOf(flight.Outcome.PlannedGate))),
         };
 
-    private ReplayStage? TakingOff(RunwayMovement departure, SimulationTime time) =>
+    private FlightStage? TakingOff(RunwayMovement departure, SimulationTime time) =>
         time < departure.Vacated
-            ? new ReplayStage(
+            ? new FlightStage(
                 Placement.TakingOff,
                 departure.Start,
                 departure.Vacated,
@@ -66,28 +66,28 @@ internal sealed class LiveViewBuilder(Airfield airfield)
                 Runway: departure.Runway)
             : null;
 
-    private ReplayStage AfterPushback(GateId gate, SimulationTime offBlock, SimulationTime requested, SimulationTime time)
+    private FlightStage AfterPushback(GateId gate, SimulationTime offBlock, SimulationTime requested, SimulationTime time)
     {
         var stand = StandOf(gate);
         var threshold = _routes.NearestThreshold(stand);
 
         return time < requested
-            ? new ReplayStage(Placement.Taxiing, offBlock, requested, stand, _routes.RouteBetween(stand, threshold))
-            : new ReplayStage(Placement.QueuedForTakeoff, requested, _open, threshold);
+            ? new FlightStage(Placement.Taxiing, offBlock, requested, stand, _routes.RouteBetween(stand, threshold))
+            : new FlightStage(Placement.QueuedForTakeoff, requested, _open, threshold);
     }
 
-    private ReplayStage AfterLanding(RunwayMovement arrival, GateId planned, SimulationTime time)
+    private FlightStage AfterLanding(RunwayMovement arrival, GateId planned, SimulationTime time)
     {
         var threshold = _routes.Runways[arrival.Runway].ThresholdNode;
 
         return time < arrival.Vacated
-            ? new ReplayStage(Placement.Landing, arrival.Start, arrival.Vacated, threshold, Runway: arrival.Runway)
-            : new ReplayStage(Placement.Taxiing, arrival.Vacated, _open, threshold, _routes.RouteBetween(threshold, StandOf(planned)));
+            ? new FlightStage(Placement.Landing, arrival.Start, arrival.Vacated, threshold, Runway: arrival.Runway)
+            : new FlightStage(Placement.Taxiing, arrival.Vacated, _open, threshold, _routes.RouteBetween(threshold, StandOf(planned)));
     }
 
     private TaxiNodeId StandOf(GateId gate) => _routes.Gates[gate].StandNode;
 
-    private int QueuePositionOf(LiveFlight flight, ReplayStage stage, WaitingOrder waiting, IReadOnlyList<LiveFlight> flights) =>
+    private int QueuePositionOf(LiveFlight flight, FlightStage stage, WaitingOrder waiting, IReadOnlyList<LiveFlight> flights) =>
         stage.Placement switch
         {
             Placement.Airborne => IndexOf(waiting.Arrivals, flight.Flight.Id),

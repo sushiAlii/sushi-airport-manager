@@ -1,6 +1,6 @@
 using SushiAirportManager.Core.Airfields;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public sealed class AirfieldRoutes
 {

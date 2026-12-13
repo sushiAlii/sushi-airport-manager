@@ -1,9 +1,9 @@
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
-public sealed record ReplayStage(
+public sealed record FlightStage(
     Placement Placement,
     SimulationTime From,
     SimulationTime Until,

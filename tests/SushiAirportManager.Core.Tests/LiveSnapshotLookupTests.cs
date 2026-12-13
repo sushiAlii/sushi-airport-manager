@@ -1,6 +1,5 @@
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
-using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Tests;

@@ -1,15 +1,15 @@
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
-using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Tests;
 
 internal sealed class FlightTimeline
 {
-    private readonly IReadOnlyList<ReplayStage> _stages;
+    private readonly IReadOnlyList<FlightStage> _stages;
 
-    public FlightTimeline(Flight flight, FlightOutcome outcome, IReadOnlyList<ReplayStage> stages)
+    public FlightTimeline(Flight flight, FlightOutcome outcome, IReadOnlyList<FlightStage> stages)
     {
         Flight = flight;
         Outcome = outcome;
@@ -24,7 +24,7 @@ internal sealed class FlightTimeline
 
     public SimulationTime Exit => _stages[^1].Until;
 
-    public ReplayStage? StageAt(SimulationTime time)
+    public FlightStage? StageAt(SimulationTime time)
     {
         for (var index = 0; index < _stages.Count; index++)
         {

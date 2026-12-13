@@ -1,4 +1,4 @@
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public enum Placement
 {

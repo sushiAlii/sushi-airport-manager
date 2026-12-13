@@ -1,4 +1,4 @@
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public sealed record QueueCounts(int Airborne, int WaitingForGate, int QueuedForTakeoff, int AtGates)
 {

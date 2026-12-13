@@ -1,7 +1,7 @@
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public static class FlightLateness
 {

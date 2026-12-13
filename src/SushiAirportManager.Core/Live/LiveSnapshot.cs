@@ -1,7 +1,7 @@
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public sealed record LiveSnapshot(SimulationTime Time, IReadOnlyList<FlightMarker> Markers, QueueCounts Queues)
 {
