@@ -19,6 +19,8 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
 
     public SimulationTime? HoldStartedAt { get; set; }
 
+    public SimulationTime? DivertedAt { get; set; }
+
     public SimulationTime GateWait { get; set; }
 
     public SimulationTime? Landing { get; set; }
@@ -49,9 +51,9 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
     {
         yield return new DelaySegment(DelayCause.InboundLate, Luck.InboundLateness);
 
-        if (Landing is { } landing)
+        if ((Landing ?? DivertedAt) is { } airborneUntil)
         {
-            yield return new DelaySegment(DelayCause.AirborneHolding, landing.Minus(ArrivalRequestedAt));
+            yield return new DelaySegment(DelayCause.AirborneHolding, airborneUntil.Minus(ArrivalRequestedAt));
         }
 
         yield return new DelaySegment(DelayCause.GateWait, GateWait);

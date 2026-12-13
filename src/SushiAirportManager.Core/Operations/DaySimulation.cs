@@ -41,6 +41,8 @@ public sealed class DaySimulation
     public IReadOnlyList<FlightOutcome> Outcomes =>
         [.. _progress.Values.OrderBy(progress => progress.Flight.Id.Value).Select(progress => progress.ToOutcome())];
 
+    public IReadOnlyList<RunwayMovement> RunwayMovements => _runway.Movements;
+
     public void RunUntil(SimulationTime now) => _scheduler.RunDueEvents(now);
 
     public void RunToEnd() => _scheduler.RunDueEvents(new SimulationTime(long.MaxValue));
@@ -53,8 +55,20 @@ public sealed class DaySimulation
             SimulationTime.Zero,
             flight.Arrival.Minus(lead).Plus(progress.Luck.InboundLateness));
 
+        var fuelLimitAt = requestAt.Plus(_rules.MaxHolding);
+
         progress.ArrivalRequestedAt = requestAt;
         _runway.Request(new MovementRequest(flight.Id, MovementKind.Arrival, flight.Size, requestAt));
+        _scheduler.Schedule(fuelLimitAt, () => CheckFuel(progress, fuelLimitAt));
+    }
+
+    private void CheckFuel(FlightProgress progress, SimulationTime time)
+    {
+        if (progress.Landing is null && _runway.Withdraw(progress.Flight.Id, MovementKind.Arrival, time))
+        {
+            progress.Status = FlightStatus.Diverted;
+            progress.DivertedAt = time;
+        }
     }
 
     private void OnRunwayAssigned(RunwayMovement movement)

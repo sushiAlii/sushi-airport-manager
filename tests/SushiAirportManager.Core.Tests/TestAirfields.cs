@@ -29,6 +29,27 @@ internal static class TestAirfields
             ])).Value;
     }
 
+    public static Airfield ManyGates(int gateCount)
+    {
+        var threshold = new TaxiNodeId(1);
+        var junction = new TaxiNodeId(2);
+        var stands = Enumerable.Range(1, gateCount).Select(number => new TaxiNodeId(2 + number)).ToList();
+
+        return Airfield.Create(new AirfieldDraft(
+            Nodes: [threshold, junction, .. stands],
+            Runways: [new Runway(new RunwayId(1), "09", threshold)],
+            Gates:
+            [
+                .. stands.Select((stand, index) =>
+                    new Gate(new GateId(index + 1), $"G{index + 1}", stand, AircraftSizeClass.Super)),
+            ],
+            Edges:
+            [
+                Taxiway(threshold, junction),
+                .. stands.Select(stand => Taxiway(junction, stand)),
+            ])).Value;
+    }
+
     private static TaxiEdge Taxiway(TaxiNodeId from, TaxiNodeId to) =>
         new(from, to, SimulationTime.FromSeconds(30));
 }
