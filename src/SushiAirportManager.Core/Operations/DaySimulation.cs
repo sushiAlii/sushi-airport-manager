@@ -97,6 +97,8 @@ public sealed class DaySimulation
 
     private void ReachStand(FlightProgress progress, SimulationTime time)
     {
+        progress.StandReachedAt = time;
+
         if (_board.ChooseFor(progress.Flight, time) is { } gate)
         {
             TaxiToGate(progress, gate, time);
@@ -115,6 +117,7 @@ public sealed class DaySimulation
         var inBlockAt = from.Plus(extraTaxi);
 
         progress.Gate = gate.Id;
+        progress.GateAssignedAt = from;
         progress.Status = FlightStatus.Inbound;
         _board.Reserve(gate.Id, progress.Flight.Id);
         _scheduler.Schedule(inBlockAt, () => ArriveAtGate(progress, inBlockAt));

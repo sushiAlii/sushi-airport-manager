@@ -23,8 +23,11 @@ public sealed class Airfield
 
     public IReadOnlyList<Gate> Gates { get; }
 
+    public TaxiRoute? ShortestTaxiRoute(TaxiNodeId from, TaxiNodeId to) =>
+        _knownNodes.Contains(from) && _knownNodes.Contains(to) ? _graph.ShortestRoute(from, to) : null;
+
     public SimulationTime? ShortestTaxiTime(TaxiNodeId from, TaxiNodeId to) =>
-        _knownNodes.Contains(from) && _knownNodes.Contains(to) ? _graph.ShortestTime(from, to) : null;
+        ShortestTaxiRoute(from, to)?.Duration;
 
     public static Result<Airfield, IReadOnlyList<LayoutIssue>> Create(AirfieldDraft draft)
     {

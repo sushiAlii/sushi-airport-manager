@@ -35,7 +35,12 @@ public sealed class DayGridlockTests
             InBlock: _scheduledArrival,
             OffBlock: _scheduledDeparture,
             Takeoff: _scheduledDeparture.Plus(SimulationTime.FromSeconds(180)),
-            []);
+            [],
+            ArrivalRequested: _scheduledArrival.Minus(SimulationTime.FromSeconds(300)),
+            StandReached: _scheduledArrival,
+            GateAssigned: _scheduledArrival,
+            DepartureRequested: _scheduledDeparture.Plus(SimulationTime.FromSeconds(60)),
+            DivertedAt: null);
 
     private static FlightOutcome Diverted(int id) =>
         new(
@@ -49,7 +54,12 @@ public sealed class DayGridlockTests
             InBlock: null,
             OffBlock: null,
             Takeoff: null,
-            []);
+            [],
+            ArrivalRequested: _scheduledArrival.Minus(SimulationTime.FromSeconds(300)),
+            StandReached: null,
+            GateAssigned: null,
+            DepartureRequested: null,
+            DivertedAt: _scheduledArrival.Plus(SimulationTime.FromSeconds(1_500)));
 
     private static DayScore Score(int flights, int diverted, ScoringRules? rules = null)
     {

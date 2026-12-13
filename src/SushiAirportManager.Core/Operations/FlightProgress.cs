@@ -25,6 +25,10 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
 
     public SimulationTime? Landing { get; set; }
 
+    public SimulationTime? StandReachedAt { get; set; }
+
+    public SimulationTime? GateAssignedAt { get; set; }
+
     public SimulationTime? InBlock { get; set; }
 
     public SimulationTime? OffBlock { get; set; }
@@ -45,7 +49,12 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
             InBlock,
             OffBlock,
             Takeoff,
-            [.. Segments().Where(segment => segment.Duration > SimulationTime.Zero)]);
+            [.. Segments().Where(segment => segment.Duration > SimulationTime.Zero)],
+            ArrivalRequestedAt,
+            StandReachedAt,
+            GateAssignedAt,
+            DepartureRequestedAt,
+            DivertedAt);
 
     private IEnumerable<DelaySegment> Segments()
     {
