@@ -84,6 +84,21 @@ public sealed class DiversionTests
     }
 
     [Fact]
+    public void No_flight_lands_after_holding_past_the_fuel_limit()
+    {
+        var day = SimultaneousArrivals(25, DayRules.Calm);
+
+        day.RunToEnd();
+
+        var longestHold = day.Outcomes
+            .Where(outcome => outcome.Landing is not null)
+            .SelectMany(outcome => outcome.Delays)
+            .Where(delay => delay.Cause == DelayCause.AirborneHolding)
+            .Max(delay => delay.Duration);
+        Assert.True(longestHold <= DayRules.Calm.MaxHolding);
+    }
+
+    [Fact]
     public void The_fuel_limit_comes_from_the_day_rules()
     {
         var day = SimultaneousArrivals(10, DayRules.Calm with { MaxHolding = Minutes(10) });
