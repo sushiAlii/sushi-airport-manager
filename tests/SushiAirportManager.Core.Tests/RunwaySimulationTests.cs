@@ -150,6 +150,31 @@ public sealed class RunwaySimulationTests
     }
 
     [Fact]
+    public void An_arrival_asking_during_a_wake_wait_still_goes_before_the_waiting_departure()
+    {
+        var movements = RunDay(
+            SingleRunway(),
+            Departure(1, AircraftSizeClass.Heavy, 0),
+            Departure(2, AircraftSizeClass.Light, 10),
+            Arrival(3, AircraftSizeClass.Medium, 60));
+
+        Assert.Equal([1, 3, 2], movements.Select(movement => movement.Request.Flight.Value));
+        Assert.Equal([Seconds(0), Seconds(120), Seconds(240)], movements.Select(movement => movement.Start));
+    }
+
+    [Fact]
+    public void A_movement_is_announced_only_once_its_start_time_is_reached()
+    {
+        var simulation = SingleRunway();
+        simulation.Request(Departure(1, AircraftSizeClass.Heavy, 0));
+        simulation.Request(Departure(2, AircraftSizeClass.Light, 0));
+
+        simulation.RunUntil(Seconds(60));
+
+        Assert.Equal([Seconds(0)], _announced.Select(movement => movement.Start));
+    }
+
+    [Fact]
     public void Waiting_movements_of_the_same_kind_go_in_the_order_they_asked()
     {
         var movements = RunDay(

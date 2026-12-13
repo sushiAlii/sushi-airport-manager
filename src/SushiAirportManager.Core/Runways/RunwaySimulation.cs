@@ -29,7 +29,10 @@ public sealed class RunwaySimulation
     {
         if (request.RequestedAt < _clock)
         {
-            throw new ArgumentOutOfRangeException(nameof(request), request.RequestedAt, null);
+            throw new ArgumentOutOfRangeException(
+                nameof(request),
+                request.RequestedAt,
+                "A request cannot be earlier than the simulation clock.");
         }
 
         _scheduler.Schedule(request.RequestedAt, () => Receive(request));
@@ -61,40 +64,47 @@ public sealed class RunwaySimulation
         _clock = Later(_clock, time);
         _dispatchTimes.Remove(time);
 
-        while (_waiting.Count > 0 && _lanes.Any(lane => lane.IsFreeAt(time)))
+        while (_waiting.Count > 0)
         {
-            AssignNext(time);
-        }
+            var next = NextWaiting();
+            var (lane, start) = EarliestStartFor(next, time);
 
-        if (_waiting.Count > 0)
-        {
-            EnsureDispatchAt(_lanes.Min(lane => lane.FreeFrom));
+            if (start > time)
+            {
+                EnsureDispatchAt(start);
+                return;
+            }
+
+            Assign(next, lane, start);
         }
     }
 
-    private void AssignNext(SimulationTime time)
+    private void Assign(MovementRequest request, RunwayLane lane, SimulationTime start)
     {
-        var next = NextWaiting();
-        var lane = _lanes
-            .Where(candidate => candidate.IsFreeAt(time))
-            .OrderBy(candidate => StartOn(candidate, next, time))
-            .ThenBy(candidate => candidate.Id.Value)
-            .First();
-        var start = StartOn(lane, next, time);
-        var movement = new RunwayMovement(next, lane.Id, start, start.Plus(_timings.OccupancyFor(next.Kind, next.Size)));
+        var movement = new RunwayMovement(
+            request,
+            lane.Id,
+            start,
+            start.Plus(_timings.OccupancyFor(request.Kind, request.Size)));
 
-        _waiting.Remove(next);
+        _waiting.Remove(request);
         lane.Last = movement;
         _movements.Add(movement);
         _onAssigned(movement);
     }
 
-    private MovementRequest NextWaiting() =>
-        _waiting
-            .OrderBy(request => request.Kind)
-            .ThenBy(request => request.RequestedAt)
-            .ThenBy(request => request.Flight.Value)
+    private (RunwayLane Lane, SimulationTime Start) EarliestStartFor(MovementRequest request, SimulationTime time) =>
+        _lanes
+            .Select(lane => (Lane: lane, Start: StartOn(lane, request, time)))
+            .OrderBy(option => option.Start)
+            .ThenBy(option => option.Lane.Id.Value)
             .First();
+
+    private MovementRequest NextWaiting() =>
+        _waiting.MinBy(request => (PriorityOf(request), request.RequestedAt, request.Flight.Value))!;
+
+    private static int PriorityOf(MovementRequest request) =>
+        request.Kind == MovementKind.Arrival ? 0 : 1;
 
     private SimulationTime StartOn(RunwayLane lane, MovementRequest next, SimulationTime time) =>
         lane.Last is { } previous ? Later(time, previous.Start.Plus(GapAfter(previous, next))) : time;
