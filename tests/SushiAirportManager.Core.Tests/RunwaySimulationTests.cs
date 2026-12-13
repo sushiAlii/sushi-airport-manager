@@ -23,30 +23,8 @@ public sealed class RunwaySimulationTests
     private RunwaySimulation SingleRunway() =>
         new(SampleAirfields.Prototype(), RunwayTimings.Default, _announced.Add);
 
-    private RunwaySimulation TwoRunways()
-    {
-        var firstThreshold = new TaxiNodeId(1);
-        var secondThreshold = new TaxiNodeId(2);
-        var junction = new TaxiNodeId(3);
-        var stand = new TaxiNodeId(4);
-
-        var airfield = Airfield.Create(new AirfieldDraft(
-            Nodes: [firstThreshold, secondThreshold, junction, stand],
-            Runways:
-            [
-                new Runway(new RunwayId(1), "09L", firstThreshold),
-                new Runway(new RunwayId(2), "09R", secondThreshold),
-            ],
-            Gates: [new Gate(new GateId(1), "G1", stand, AircraftSizeClass.Super)],
-            Edges:
-            [
-                new TaxiEdge(firstThreshold, junction, Seconds(30)),
-                new TaxiEdge(secondThreshold, junction, Seconds(30)),
-                new TaxiEdge(junction, stand, Seconds(30)),
-            ])).Value;
-
-        return new RunwaySimulation(airfield, RunwayTimings.Default, _announced.Add);
-    }
+    private RunwaySimulation TwoRunways() =>
+        new(TestAirfields.TwoRunways(), RunwayTimings.Default, _announced.Add);
 
     private static IReadOnlyList<RunwayMovement> RunDay(RunwaySimulation simulation, params MovementRequest[] requests)
     {
