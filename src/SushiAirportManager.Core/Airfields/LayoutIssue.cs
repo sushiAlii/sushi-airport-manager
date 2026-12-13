@@ -25,3 +25,5 @@ public sealed record NonPositiveTravelTime(TaxiEdge Edge) : LayoutIssue;
 public sealed record SharedStandNode(TaxiNodeId Node) : LayoutIssue;
 
 public sealed record GateCannotReachRunway(GateId Gate) : LayoutIssue;
+
+public sealed record RunwayCannotReachGate(RunwayId Runway, GateId Gate) : LayoutIssue;

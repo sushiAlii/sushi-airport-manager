@@ -15,7 +15,7 @@ internal static class AirfieldValidator
             .. UnknownReferences(draft, knownNodes),
             .. BadEdges(draft),
             .. SharedStandNodes(draft),
-            .. UnreachableGates(draft, knownNodes),
+            .. UnreachableLinks(draft, knownNodes),
         ];
     }
 
@@ -65,7 +65,7 @@ internal static class AirfieldValidator
     private static IEnumerable<LayoutIssue> SharedStandNodes(AirfieldDraft draft) =>
         DuplicatedKeys(draft.Gates, gate => gate.StandNode).Select(node => new SharedStandNode(node));
 
-    private static IEnumerable<LayoutIssue> UnreachableGates(AirfieldDraft draft, HashSet<TaxiNodeId> knownNodes)
+    private static IEnumerable<LayoutIssue> UnreachableLinks(AirfieldDraft draft, HashSet<TaxiNodeId> knownNodes)
     {
         if (draft.Runways.Count == 0)
         {
@@ -74,14 +74,24 @@ internal static class AirfieldValidator
 
         var graph = TaxiGraph.From(draft.Edges.Where(edge => IsTraversable(edge, knownNodes)));
 
-        var reachableFromRunways = draft.Runways
+        var reach = draft.Runways
             .Where(runway => knownNodes.Contains(runway.ThresholdNode))
-            .SelectMany(runway => graph.ReachableFrom(runway.ThresholdNode))
-            .ToHashSet();
+            .Select(runway => (Runway: runway, Reachable: graph.ReachableFrom(runway.ThresholdNode)))
+            .ToList();
 
-        return draft.Gates
-            .Where(gate => knownNodes.Contains(gate.StandNode) && !reachableFromRunways.Contains(gate.StandNode))
-            .Select(gate => new GateCannotReachRunway(gate.Id));
+        var gates = draft.Gates.Where(gate => knownNodes.Contains(gate.StandNode)).ToList();
+
+        return
+        [
+            .. gates
+                .Where(gate => !reach.Any(runway => runway.Reachable.Contains(gate.StandNode)))
+                .Select(gate => new GateCannotReachRunway(gate.Id)),
+            .. from gate in gates
+               where reach.Any(runway => runway.Reachable.Contains(gate.StandNode))
+               from runway in reach
+               where !runway.Reachable.Contains(gate.StandNode)
+               select new RunwayCannotReachGate(runway.Runway.Id, gate.Id),
+        ];
     }
 
     private static bool IsTraversable(TaxiEdge edge, HashSet<TaxiNodeId> knownNodes) =>
