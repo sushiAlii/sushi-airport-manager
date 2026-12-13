@@ -6,7 +6,9 @@ public static class FlightNumbering
 {
     private const int SlotsPerDay = 1_000;
 
-    public static bool IsValid(SlotId slot) => slot.Value is >= 1 and < SlotsPerDay;
+    public const int LastSlot = SlotsPerDay - 1;
+
+    public static bool IsValid(SlotId slot) => slot.Value is >= 1 and <= LastSlot;
 
     public static FlightId For(SimulationDay day, SlotId slot) => new((day.Value * SlotsPerDay) + slot.Value);
 
