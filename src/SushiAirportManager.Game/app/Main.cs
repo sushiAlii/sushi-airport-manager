@@ -2,6 +2,8 @@ using Godot;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Scoring;
+using SushiAirportManager.Core.Time;
+using SushiAirportManager.Game.Editing;
 using SushiAirportManager.Game.Hud;
 using SushiAirportManager.Game.Map;
 using SushiAirportManager.Game.Playback;
@@ -12,7 +14,7 @@ public partial class Main : Node2D
 {
     private const ulong StartingDaySeed = 4;
     private const float PanelLeft = 1180;
-    private const float PanelTop = 24;
+    private const float PanelTop = 16;
     private const float PanelWidth = 700;
 
     private static readonly Color _background = new(0.09f, 0.10f, 0.13f);
@@ -22,6 +24,8 @@ public partial class Main : Node2D
     private AirfieldView _view = null!;
     private ReplayControls _controls = null!;
     private QueuePanel _queues = null!;
+    private ScorePanel _score = null!;
+    private ScheduleEditor _editor = null!;
 
     public override void _Ready()
     {
@@ -33,7 +37,15 @@ public partial class Main : Node2D
         _view = new AirfieldView();
         AddChild(_view);
         BuildPanel();
+
         _controls.Bind(_player.Clock);
+        _score.Display(_player.Result.Score);
+        _editor.RunRequested += OnRunRequested;
+    }
+
+    public override void _ExitTree()
+    {
+        _editor.RunRequested -= OnRunRequested;
     }
 
     public override void _Process(double delta)
@@ -46,6 +58,17 @@ public partial class Main : Node2D
         _controls.Refresh();
     }
 
+    private static IReadOnlyList<FlightDraft> DraftsOf(Schedule schedule) =>
+    [
+        .. schedule.Flights.Select(flight => new FlightDraft(
+            flight.Id,
+            flight.Airline,
+            flight.Size,
+            flight.Gate,
+            ClockTimes.Format(flight.Arrival),
+            ClockTimes.Format(flight.Departure))),
+    ];
+
     private void BuildPanel()
     {
         var layer = new CanvasLayer();
@@ -57,16 +80,29 @@ public partial class Main : Node2D
 
         _controls = new ReplayControls();
         _queues = new QueuePanel();
-        var score = new ScorePanel();
+        _score = new ScorePanel();
+        _editor = new ScheduleEditor();
+        _editor.Initialize(_schedule.Airfield, DraftsOf(_schedule));
 
         panel.AddChild(_controls);
         panel.AddChild(new HSeparator());
         panel.AddChild(_queues);
         panel.AddChild(new HSeparator());
-        panel.AddChild(score);
+        panel.AddChild(_score);
+        panel.AddChild(new HSeparator());
+        panel.AddChild(_editor);
         layer.AddChild(panel);
         AddChild(layer);
+    }
 
-        score.Display(_player.Result.Score);
+    private void OnRunRequested(DayRequest request)
+    {
+        var rules = request.Calm ? DayRules.Calm : DayRules.Default;
+        var result = Day.Play(request.Schedule, rules, ScoringRules.Default, request.Seed);
+
+        _schedule = request.Schedule;
+        _player = new ReplayPlayer(result);
+        _controls.Bind(_player.Clock);
+        _score.Display(result.Score);
     }
 }
