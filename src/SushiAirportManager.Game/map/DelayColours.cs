@@ -17,7 +17,7 @@ public static class DelayColours
         var minutes = behind.TotalSeconds / 60;
 
         return minutes <= AmberAtMinutes
-            ? _onTime.Lerp(_late, (float)(minutes / AmberAtMinutes))
+            ? _onTime.Lerp(_late, (float)Math.Max(0, minutes / AmberAtMinutes))
             : _late.Lerp(_veryLate, (float)Math.Min(1, (minutes - AmberAtMinutes) / (RedAtMinutes - AmberAtMinutes)));
     }
 }
