@@ -51,7 +51,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Commit messages follow Conventional Commits: `type(scope): subject`, with types such as `feat`, `fix`, `test`, `refactor`, `chore`, `docs`, `ci`. The scope names the area, for example `core`, `game`, `airfield`, `ci`, `workflow`, and new scopes are fine. The subject is imperative and starts lowercase, but identifiers and acronyms keep their case.
 - A commit body is optional, at most 3 lines, and says why, not what. Keep it concise. The squash merge commit follows the same rules, and its subject ends with the PR number, such as `feat(flights): add wake separation table (#123)`. GitHub's default squash body joins every commit message, so always set the subject and body explicitly with `gh pr merge --squash --subject ... --body-file ...`.
 - Commit in groups of related files. Push branches freely, and ask before merging.
-- Keep shell commands simple so they do not trigger extra permission prompts. Never pass multi-line text inside quotes: write PR bodies and commit bodies to a temporary file outside the repo (the session scratchpad) and use `--body-file` or `git commit -F`.
+- Keep shell commands simple so they do not trigger extra permission prompts. Never pass multi-line text inside quotes: write PR bodies and commit bodies to a temporary file outside the repo (the session scratchpad) and use `--body-file` or `git commit -F`. Never pipe code into an interpreter (`python3 - <<EOF`, `bash -c`, `node -e`): it cannot be inspected, so it prompts. Edit files with the editor tool instead, and run scripts from files.
 
 ## Background
 
