@@ -3,9 +3,10 @@ namespace SushiAirportManager.Core.Replay;
 public enum Placement
 {
     Airborne,
-    OnRunway,
+    Landing,
     Taxiing,
     WaitingAtStand,
     AtGate,
     QueuedForTakeoff,
+    TakingOff,
 }

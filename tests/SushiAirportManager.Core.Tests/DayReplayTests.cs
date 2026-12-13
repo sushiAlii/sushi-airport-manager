@@ -104,7 +104,7 @@ public sealed class DayReplayTests
 
         var marker = MarkerAt(replay, At(5, 58, 37.5));
 
-        Assert.Equal(Placement.OnRunway, marker.Placement);
+        Assert.Equal(Placement.Landing, marker.Placement);
         Assert.Equal(new RoutePoint(Node(1), Node(1), 0.5), marker.Position);
         Assert.Equal(new RunwayId(1), marker.Runway);
     }
@@ -153,7 +153,7 @@ public sealed class DayReplayTests
 
         var halfway = MarkerAt(replay, At(7, 1, 17.5));
 
-        Assert.Equal(Placement.OnRunway, halfway.Placement);
+        Assert.Equal(Placement.TakingOff, halfway.Placement);
         Assert.Equal(new RoutePoint(Node(1), Node(1), 0.5), halfway.Position);
         Assert.Equal(new RunwayId(1), halfway.Runway);
         Assert.Empty(replay.At(At(7, 1, 40)).Markers);
@@ -322,7 +322,7 @@ public sealed class DayReplayTests
 
         Assert.Equal(Placement.Taxiing, taxiingOut.Placement);
         Assert.Equal(Minutes(25), taxiingOut.Behind);
-        Assert.Equal(Placement.OnRunway, onRunway.Placement);
+        Assert.Equal(Placement.TakingOff, onRunway.Placement);
         Assert.Equal(Minutes(25), onRunway.Behind);
     }
 
@@ -495,7 +495,8 @@ public sealed class DayReplayTests
         marker.Placement switch
         {
             Placement.Airborne => time < (outcome.Landing ?? outcome.DivertedAt!.Value),
-            Placement.OnRunway => IsRolling(marker, outcome, movements, time),
+            Placement.Landing => IsRolling(marker, outcome, movements, time, MovementKind.Arrival),
+            Placement.TakingOff => IsRolling(marker, outcome, movements, time, MovementKind.Departure),
             Placement.Taxiing => IsTaxiing(outcome, movements, time),
             Placement.WaitingAtStand => InWindow(time, outcome.StandReached, outcome.GateAssigned),
             Placement.AtGate => InWindow(time, outcome.InBlock, outcome.OffBlock),
@@ -507,9 +508,11 @@ public sealed class DayReplayTests
         FlightMarker marker,
         FlightOutcome outcome,
         IReadOnlyList<RunwayMovement> movements,
-        SimulationTime time) =>
+        SimulationTime time,
+        MovementKind kind) =>
         movements.Any(movement =>
             movement.Request.Flight == outcome.Flight
+            && movement.Request.Kind == kind
             && movement.Runway == marker.Runway
             && time >= movement.Start
             && time < movement.Vacated);

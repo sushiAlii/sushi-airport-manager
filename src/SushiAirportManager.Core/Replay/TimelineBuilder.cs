@@ -63,7 +63,7 @@ internal sealed class TimelineBuilder
         return
         [
             new(Placement.Airborne, outcome.ArrivalRequested, arrival.Start, arrivalThreshold),
-            new(Placement.OnRunway, arrival.Start, arrival.Vacated, arrivalThreshold, Runway: arrival.Runway),
+            new(Placement.Landing, arrival.Start, arrival.Vacated, arrivalThreshold, Runway: arrival.Runway),
             new(Placement.Taxiing, arrival.Vacated, standReached, arrivalThreshold, RouteBetween(arrivalThreshold, plannedStand)),
             new(Placement.WaitingAtStand, standReached, gateAssigned, plannedStand),
             new(Placement.Taxiing, gateAssigned, inBlock, plannedStand, RouteBetween(plannedStand, actualStand)),
@@ -71,7 +71,7 @@ internal sealed class TimelineBuilder
             new(Placement.Taxiing, offBlock, departureRequested, actualStand, RouteBetween(actualStand, departureThreshold)),
             new(Placement.QueuedForTakeoff, departureRequested, departure.Start, departureThreshold),
             new(
-                Placement.OnRunway,
+                Placement.TakingOff,
                 departure.Start,
                 departure.Vacated,
                 _runways[departure.Runway].ThresholdNode,

@@ -76,7 +76,8 @@ public sealed class DayReplay
         stage switch
         {
             { Route: { } route } => route.PointAt(time.Minus(stage.From)),
-            { Placement: Placement.OnRunway } => new RoutePoint(stage.Node, stage.Node, ProgressThrough(stage, time)),
+            { Placement: Placement.Landing or Placement.TakingOff } =>
+                new RoutePoint(stage.Node, stage.Node, ProgressThrough(stage, time)),
             _ => new RoutePoint(stage.Node, stage.Node, 0),
         };
 
@@ -148,7 +149,8 @@ public sealed class DayReplay
                 case Placement.AtGate:
                     atGates++;
                     break;
-                case Placement.OnRunway:
+                case Placement.Landing:
+                case Placement.TakingOff:
                 case Placement.Taxiing:
                     break;
                 default:
