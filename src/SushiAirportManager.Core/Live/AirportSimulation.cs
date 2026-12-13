@@ -14,7 +14,6 @@ public sealed class AirportSimulation
     private readonly List<AppliedCommand> _pending = [];
     private readonly List<AppliedCommand> _applied = [];
     private readonly List<LedgerEntry> _ledger = [];
-    private readonly List<LedgerEntry> _waiting = [];
     private readonly ScoringRules _scoring;
     private int _milestonesSeen;
     private Timetable _timetable;
@@ -141,11 +140,10 @@ public sealed class AirportSimulation
         Tick++;
         PullFlights();
         _engine.RunUntil(_time);
-        CollectLedger();
-        ReleaseLedger();
+        RecordLedger();
     }
 
-    private void CollectLedger()
+    private void RecordLedger()
     {
         var milestones = _engine.Milestones;
 
@@ -156,33 +154,9 @@ public sealed class AirportSimulation
 
             if (entry is not null)
             {
-                _waiting.Add(entry);
+                _ledger.Add(entry);
             }
         }
-    }
-
-    private void ReleaseLedger()
-    {
-        while (NextDue() is var next and >= 0)
-        {
-            _ledger.Add(_waiting[next]);
-            _waiting.RemoveAt(next);
-        }
-    }
-
-    private int NextDue()
-    {
-        var next = -1;
-
-        for (var index = 0; index < _waiting.Count; index++)
-        {
-            if (_waiting[index].At <= _time && (next < 0 || _waiting[index].At < _waiting[next].At))
-            {
-                next = index;
-            }
-        }
-
-        return next;
     }
 
     private void PullFlights()
