@@ -18,17 +18,7 @@ public sealed class DayDeterminismTests
         return day.Outcomes;
     }
 
-    private static string Describe(FlightOutcome outcome) =>
-        string.Join(
-            "|",
-            outcome.Flight.Value,
-            outcome.Status,
-            outcome.ActualGate?.Value,
-            outcome.Landing?.Milliseconds,
-            outcome.InBlock?.Milliseconds,
-            outcome.OffBlock?.Milliseconds,
-            outcome.Takeoff?.Milliseconds,
-            string.Join(",", outcome.Delays.Select(delay => $"{delay.Cause}:{delay.Duration.Milliseconds}")));
+    private static string Describe(FlightOutcome outcome) => TestOutcomes.Describe(outcome);
 
     private static SimulationTime DelayOf(FlightOutcome outcome, params DelayCause[] causes) =>
         SimulationTime.FromSeconds(
