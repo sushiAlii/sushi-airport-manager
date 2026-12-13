@@ -15,8 +15,7 @@ public partial class ProblemFeedPanel : VBoxContainer
     private ScoringRules _rules = null!;
     private VBoxContainer _list = null!;
     private Label _notice = null!;
-    private LedgerEntry? _newest;
-    private int _shown = -1;
+    private int _ledgerSize = -1;
 
     public event Action<FlightId>? FlightChosen;
 
@@ -38,17 +37,13 @@ public partial class ProblemFeedPanel : VBoxContainer
 
     public void Display(IReadOnlyList<LedgerEntry> ledger)
     {
-        var feed = ProblemFeed.Latest(ledger, EntryCount);
-        var newest = feed.Count == 0 ? null : feed[0];
-
-        if (ReferenceEquals(newest, _newest) && feed.Count == _shown)
+        if (ledger.Count == _ledgerSize)
         {
             return;
         }
 
-        _newest = newest;
-        _shown = feed.Count;
-        Rebuild(feed);
+        _ledgerSize = ledger.Count;
+        Rebuild(ProblemFeed.Latest(ledger, EntryCount));
     }
 
     public void ShowNotice(string text) => _notice.Text = text;

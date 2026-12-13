@@ -1,6 +1,5 @@
 using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Flights;
-using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Scoring;
