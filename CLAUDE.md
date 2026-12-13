@@ -10,7 +10,7 @@
 - The player's edits are commands applied at tick boundaries, allowed while paused, and they only affect the future.
 - Money and reputation accrue as events happen (a ledger), not at the end of a day.
 - The live world is `AirportSimulation` (`Live/`). `Advance(realSeconds)` applies queued commands, then runs whole 1-game-second ticks from a capped `TickAccumulator` (1x is 1 game minute per real second, at most 240 ticks per frame), pulling flights from the timetable a day ahead and discarding finished ones. `Submit(command)` validates and queues an `AirportCommand`. `Ledger` is the append-only money and reputation hook, and `View()` is what the map draws.
-- Current state: until issue #43 lands, the Godot game still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Build on `AirportSimulation` instead. Check `gh issue list --milestone "0 - Prototype"` for what is next.
+- The game runs on `AirportSimulation`. `Main` advances it every frame and the screen is `TimeControls`, `QueuePanel`, `StatsPanel` (rolling 24 game hours from the ledger), `ProblemFeedPanel` (click a problem to ring the aircraft on the map) and `TimetableEditor` (rows are `SlotDraft`s, checked by `TimetableDraftChecker`, sent with Apply as one `ReplaceTimetable`). The one-day code is gone. `DayReplay` survives only in the tests, as the oracle that `LiveViewTests` compare the live view against. Check `gh issue list --milestone "0 - Prototype"` for what is next.
 
 ## Layout
 
