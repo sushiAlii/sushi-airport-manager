@@ -6,6 +6,8 @@ public sealed record DayScore(
     int FlightCount,
     int ArrivalsOnTime,
     int DeparturesOnTime,
+    int DivertedFlights,
+    bool Gridlocked,
     Money LandingRevenue,
     Money PassengerRevenue,
     int Passengers,

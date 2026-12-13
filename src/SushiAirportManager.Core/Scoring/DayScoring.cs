@@ -26,11 +26,14 @@ public static class DayScoring
 
         var flights = schedule.Flights.ToDictionary(flight => flight.Id);
         var scored = outcomes.Select(outcome => ScoreFlight(flights[outcome.Flight], outcome, rules)).ToList();
+        var diverted = outcomes.Count(outcome => outcome.Status == FlightStatus.Diverted);
 
         return new DayScore(
             FlightCount: scored.Count,
             ArrivalsOnTime: scored.Count(flight => flight.ArrivalOnTime),
             DeparturesOnTime: scored.Count(flight => flight.DepartureOnTime),
+            DivertedFlights: diverted,
+            Gridlocked: scored.Count > 0 && diverted >= rules.GridlockShare * scored.Count,
             LandingRevenue: Money.Sum(scored.Select(flight => flight.Landing)),
             PassengerRevenue: Money.Sum(scored.Select(flight => flight.PassengerRevenue)),
             Passengers: scored.Sum(flight => flight.Passengers),
