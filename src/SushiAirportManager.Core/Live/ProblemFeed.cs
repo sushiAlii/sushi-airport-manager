@@ -6,7 +6,7 @@ public static class ProblemFeed
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
 
-        var problems = new List<LedgerEntry>(count);
+        var problems = new List<LedgerEntry>(Math.Min(count, ledger.Count));
 
         for (var index = ledger.Count - 1; index >= 0 && problems.Count < count; index--)
         {

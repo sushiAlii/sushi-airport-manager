@@ -132,10 +132,10 @@ public sealed class RecentActivityTests
     {
         var ledger = new LedgerEntry[]
         {
-            Landed(1, 6), ArrivedLate(1, 6.1), Departed(1, 7),
-            Landed(2, 6), Departed(2, 7), DepartedLate(2, 6.9),
-            Landed(3, 6), Departed(3, 7),
-            Landed(4, 6), Departed(4, 7),
+            Landed(1, 6), Landed(2, 6), Landed(3, 6), Landed(4, 6),
+            ArrivedLate(1, 6.1),
+            DepartedLate(2, 6.9),
+            Departed(1, 7), Departed(2, 7), Departed(3, 7), Departed(4, 7),
         };
 
         var summary = RecentActivity.Over(ledger, Hours(9), _day, _rules);
@@ -153,6 +153,28 @@ public sealed class RecentActivityTests
 
         Assert.InRange(summary.ArrivalOnTimeRate, 0.0, 1.0);
         Assert.True(summary.ArrivalsOnTime >= 0);
+    }
+
+    [Fact]
+    public void The_live_ledger_is_in_time_order_which_the_backwards_scan_relies_on()
+    {
+        var ledgers = _seeds
+            .Select(seed => LiveLedgerOf(TestSchedules.Busy(seed, FlightsPerDay, 3), DayRules.Default, seed))
+            .Append(LiveLedgerOf(TestSchedules.Burst(BurstFlights), DayRules.Calm, 1));
+
+        foreach (var ledger in ledgers)
+        {
+            Assert.NotEmpty(ledger);
+            Assert.Equal(ledger.Select(entry => entry.At).Order().ToList(), ledger.Select(entry => entry.At).ToList());
+        }
+    }
+
+    private static IReadOnlyList<LedgerEntry> LiveLedgerOf(Schedule schedule, DayRules rules, ulong seed)
+    {
+        var live = TestAirports.Live(TestAirports.TimetableOf(schedule), rules, seed);
+        TestAirports.RunFor(live, HoursUntilDayOneBegins * 60);
+
+        return live.Ledger;
     }
 
     [Fact]

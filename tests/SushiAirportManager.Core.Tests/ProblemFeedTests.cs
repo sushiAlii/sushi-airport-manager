@@ -57,6 +57,14 @@ public sealed class ProblemFeedTests
     }
 
     [Fact]
+    public void Asking_for_everything_with_an_enormous_count_returns_just_the_problems_there_are()
+    {
+        var feed = ProblemFeed.Latest([ArrivedLate(1, 6), Landed(2, 7)], int.MaxValue);
+
+        Assert.Equal([1], feed.Select(entry => entry.Flight.Value));
+    }
+
+    [Fact]
     public void A_count_of_zero_gives_an_empty_feed_and_a_negative_count_is_refused()
     {
         Assert.Empty(ProblemFeed.Latest([ArrivedLate(1, 6)], 0));
