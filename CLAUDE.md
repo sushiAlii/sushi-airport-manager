@@ -38,6 +38,11 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Commit every `.uid` file, including `.cs.uid`.
 - Agents are plain data in Core. Do not create one node per simulated agent.
 - Do not add third-party packages to Core without asking.
+- Build UI in C# code, not hand-written `.tscn`. A scene stays a single root node, because a build cannot check a hand-written scene.
+- Whatever decides what the UI shows lives in Core with tests (draft checking, issue and problem text). Game code only wires controls to it.
+- A node that builds child controls subscribes in `_Ready` and unsubscribes in `_ExitTree`. Initialise it with an `Initialize` method before `AddChild`, never with constructor arguments.
+- Game folders are snake_case and their namespaces must not match a Core type or namespace (`map`, `playback`, `editing`, not `Replay` or `Schedule`).
+- To see the game without a person watching, render frames with `godot-mono --path src/SushiAirportManager.Game --write-movie <scratchpad>/x.png --fixed-fps 10 --quit-after N` and read the PNGs. Drive buttons with a throwaway node that calls `Input.ParseInputEvent`, and delete it before committing.
 
 ## Workflow
 
@@ -46,6 +51,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Never push to `main` directly. GitHub cannot enforce this on a free private repo, so it is a rule for us to keep.
 - One branch per issue, named `<type>/<short-description>` such as `feat/flight-schedule` or `chore/pull-request-workflow`.
 - Open the PR with `Closes #N` in the body and the template filled in. Run `/code-review` on it before merging.
+- Write `Closes #N` only in the PR that finishes the issue. A PR that is only part of it says `Part of #N`, and its text never uses the words close, closes, fix or resolve next to an issue number, because GitHub would close the issue on merge.
 - Squash merge. Merge only when the user says to, and only after CI is green.
 - Before asking to merge, outline the PR in chat so the user does not need to open GitHub: title, linked issue, commits, files by area with line counts, what it adds, review findings and how each was handled, CI status, and the squash commit message.
 - Commit messages follow Conventional Commits: `type(scope): subject`, with types such as `feat`, `fix`, `test`, `refactor`, `chore`, `docs`, `ci`. The scope names the area, for example `core`, `game`, `airfield`, `ci`, `workflow`, and new scopes are fine. The subject is imperative and starts lowercase, but identifiers and acronyms keep their case.
