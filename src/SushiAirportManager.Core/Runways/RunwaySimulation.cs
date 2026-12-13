@@ -91,7 +91,8 @@ public sealed class RunwaySimulation
 
     private MovementRequest NextWaiting() =>
         _waiting
-            .OrderBy(request => request.RequestedAt)
+            .OrderBy(request => request.Kind)
+            .ThenBy(request => request.RequestedAt)
             .ThenBy(request => request.Flight.Value)
             .First();
 

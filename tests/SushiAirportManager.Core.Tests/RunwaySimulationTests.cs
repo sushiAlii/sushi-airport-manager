@@ -134,6 +134,53 @@ public sealed class RunwaySimulationTests
     }
 
     [Fact]
+    public void A_waiting_arrival_goes_before_a_waiting_departure_that_asked_earlier()
+    {
+        var movements = RunDay(
+            SingleRunway(),
+            Departure(1, AircraftSizeClass.Medium, 0),
+            Departure(2, AircraftSizeClass.Medium, 10),
+            Arrival(3, AircraftSizeClass.Medium, 20));
+
+        Assert.Equal([1, 3, 2], movements.Select(movement => movement.Request.Flight.Value));
+        Assert.Equal([Seconds(0), Seconds(60), Seconds(120)], movements.Select(movement => movement.Start));
+    }
+
+    [Fact]
+    public void Waiting_movements_of_the_same_kind_go_in_the_order_they_asked()
+    {
+        var movements = RunDay(
+            SingleRunway(),
+            Departure(1, AircraftSizeClass.Medium, 0),
+            Departure(5, AircraftSizeClass.Medium, 10),
+            Departure(4, AircraftSizeClass.Medium, 20));
+
+        Assert.Equal([1, 5, 4], movements.Select(movement => movement.Request.Flight.Value));
+    }
+
+    [Fact]
+    public void Requests_at_the_same_instant_put_arrivals_first_whatever_the_submission_order()
+    {
+        var movements = RunDay(
+            SingleRunway(),
+            Departure(1, AircraftSizeClass.Medium, 0),
+            Arrival(2, AircraftSizeClass.Medium, 0));
+
+        Assert.Equal([2, 1], movements.Select(movement => movement.Request.Flight.Value));
+    }
+
+    [Fact]
+    public void A_departure_still_goes_once_the_arrivals_have_cleared()
+    {
+        var movements = RunDay(
+            SingleRunway(),
+            Arrival(1, AircraftSizeClass.Medium, 0),
+            Departure(2, AircraftSizeClass.Medium, 0));
+
+        Assert.Equal([Seconds(0), Seconds(60)], movements.Select(movement => movement.Start));
+    }
+
+    [Fact]
     public void A_request_in_the_past_is_rejected()
     {
         var simulation = SingleRunway();
