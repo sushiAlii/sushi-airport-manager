@@ -62,14 +62,14 @@ public sealed class DaySimulationTests
 
         var statuses = new List<FlightStatus>();
 
-        foreach (var checkpoint in new[] { 21_000, 21_700, 25_210, 25_300 })
+        foreach (var checkpoint in new[] { 21_000, 21_495, 21_700, 25_210, 25_300 })
         {
             day.RunUntil(Seconds(checkpoint));
             statuses.Add(OutcomeOf(day, 1).Status);
         }
 
         Assert.Equal(
-            [FlightStatus.Inbound, FlightStatus.AtGate, FlightStatus.Outbound, FlightStatus.Departed],
+            [FlightStatus.Scheduled, FlightStatus.Inbound, FlightStatus.AtGate, FlightStatus.Outbound, FlightStatus.Departed],
             statuses);
     }
 

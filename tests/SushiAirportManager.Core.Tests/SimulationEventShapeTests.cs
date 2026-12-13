@@ -30,6 +30,7 @@ public sealed class SimulationEventShapeTests
     {
         string[] expected =
         [
+            nameof(Operations.ApproachBegins),
             nameof(Operations.ArrivedAtGate),
             nameof(Operations.FuelLimitReached),
             nameof(Operations.GateReleased),
