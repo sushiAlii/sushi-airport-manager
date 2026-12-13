@@ -50,7 +50,12 @@ public sealed class DaySimulation
 
     public SimulationTime Now => _now;
 
-    public SimulationTime ApproachTimeOf(Flight flight) => ApproachTimeOf(flight, _luckOf(flight));
+    public SimulationTime ApproachTimeOf(Flight flight)
+    {
+        RequireKnownGate(flight);
+
+        return ApproachTimeOf(flight, _luckOf(flight));
+    }
 
     public void Add(Flight flight)
     {
@@ -59,12 +64,7 @@ public sealed class DaySimulation
             throw new ArgumentException($"Flight {flight.Id.Value} is already in the simulation.", nameof(flight));
         }
 
-        if (!_gates.ContainsKey(flight.Gate))
-        {
-            throw new ArgumentException(
-                $"Flight {flight.Id.Value} uses gate {flight.Gate.Value}, which the airfield does not have.",
-                nameof(flight));
-        }
+        RequireKnownGate(flight);
 
         var progress = new FlightProgress(flight, _luckOf(flight));
         var approachAt = ApproachTimeOf(flight, progress.Luck);
@@ -131,6 +131,16 @@ public sealed class DaySimulation
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(simulationEvent), simulationEvent, "Unknown simulation event.");
+        }
+    }
+
+    private void RequireKnownGate(Flight flight)
+    {
+        if (!_gates.ContainsKey(flight.Gate))
+        {
+            throw new ArgumentException(
+                $"Flight {flight.Id.Value} uses gate {flight.Gate.Value}, which the airfield does not have.",
+                nameof(flight));
         }
     }
 

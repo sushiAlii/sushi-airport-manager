@@ -155,6 +155,14 @@ public sealed class ScheduledFlightsTests
     }
 
     [Fact]
+    public void The_approach_time_of_a_flight_for_a_gate_the_airfield_does_not_have_is_refused()
+    {
+        var day = CalmDay(_first);
+
+        Assert.Throws<ArgumentException>(() => day.ApproachTimeOf(Visit(9, AircraftSizeClass.Medium, 9, At(8, 0), At(9, 0))));
+    }
+
+    [Fact]
     public void Removing_a_scheduled_flight_is_the_same_as_never_having_had_it()
     {
         var never = CalmDay(_first, _third);
