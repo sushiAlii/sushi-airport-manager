@@ -15,5 +15,5 @@ public sealed class ReplayPlayer
 
     public ReplayClock Clock { get; }
 
-    public ReplaySnapshot Snapshot() => Result.Replay.At(Clock.Now);
+    public LiveSnapshot Snapshot() => Result.Replay.At(Clock.Now);
 }

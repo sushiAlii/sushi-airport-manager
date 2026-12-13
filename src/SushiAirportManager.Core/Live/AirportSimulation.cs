@@ -56,7 +56,7 @@ public sealed class AirportSimulation
 
     public IReadOnlyList<LedgerEntry> Ledger => _ledger;
 
-    public ReplaySnapshot View() => _viewBuilder.Build(_time, _engine.LiveFlights(), _engine.Waiting());
+    public LiveSnapshot View() => _viewBuilder.Build(_time, _engine.LiveFlights(), _engine.Waiting());
 
     public IReadOnlyList<FlightMilestone> Milestones => _engine.Milestones;
 
