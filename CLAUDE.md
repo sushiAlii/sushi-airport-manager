@@ -6,6 +6,7 @@
 
 - The whole game is growing the airport and its reputation. There is no per-day target, goal or pass/fail verdict, and a day is only the unit the simulation produces income and reputation in. Do not propose daily goals.
 - The simulation only sees dated flights: one specific arrival and departure on one specific day. A recurring daily timetable is just the first generator of them, so weekly patterns, seasons, one-off flights and airline-driven slots can be added without touching the simulation.
+- A `Timetable` of daily `TimetableSlot`s produces dated flights through `TimetableGenerator.Generate(timetable, cursor, horizon)`, and the `GeneratorCursor` records the next day to generate. A flight's id is `day * 1000 + slot` (`FlightNumbering`), so slots are numbered 1 to 999 and a flight's random luck never depends on which other slots exist.
 - The player's edits are commands applied at tick boundaries, allowed while paused, and they only affect the future.
 - Money and reputation accrue as events happen (a ledger), not at the end of a day.
 - Current state: until issues #41 to #43 land, the code still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Check `gh issue list --milestone "0 - Prototype"` for what is next.
