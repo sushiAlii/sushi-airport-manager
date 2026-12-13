@@ -10,7 +10,6 @@ public partial class ScheduleEditor : VBoxContainer
     private const float ListHeight = 300;
     private const float SeedWidth = 96;
     private const double MaxSeed = 99_999;
-    private const double DefaultSeed = 4;
     private const string NewFlightArrival = "12:00";
     private const string NewFlightDeparture = "13:00";
 
@@ -19,6 +18,7 @@ public partial class ScheduleEditor : VBoxContainer
     private Airfield _airfield = null!;
     private IReadOnlyList<FlightDraft> _initial = [];
     private DraftReport? _report;
+    private ulong _startingSeed;
     private int _nextId;
     private VBoxContainer _list = null!;
     private Button _add = null!;
@@ -29,10 +29,11 @@ public partial class ScheduleEditor : VBoxContainer
 
     public event Action<DayRequest>? RunRequested;
 
-    public void Initialize(Airfield airfield, IReadOnlyList<FlightDraft> initial)
+    public void Initialize(Airfield airfield, IReadOnlyList<FlightDraft> initial, ulong startingSeed)
     {
         _airfield = airfield;
         _initial = initial;
+        _startingSeed = startingSeed;
     }
 
     public override void _Ready()
@@ -52,8 +53,8 @@ public partial class ScheduleEditor : VBoxContainer
         _seed = new SpinBox
         {
             MinValue = 0,
-            MaxValue = MaxSeed,
-            Value = DefaultSeed,
+            MaxValue = Math.Max(MaxSeed, _startingSeed),
+            Value = _startingSeed,
             CustomMinimumSize = new Vector2(SeedWidth, 0),
         };
         controls.AddChild(_seed);

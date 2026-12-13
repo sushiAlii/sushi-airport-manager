@@ -8,6 +8,7 @@ namespace SushiAirportManager.Game.Editing;
 public partial class FlightRow : VBoxContainer
 {
     private const float IdWidth = 34;
+    private const int MaxAirline = 9;
     private const float AirlineWidth = 72;
     private const float TimeWidth = 72;
     private const int TimeLength = 5;
@@ -56,7 +57,7 @@ public partial class FlightRow : VBoxContainer
         _airline = new SpinBox
         {
             MinValue = 1,
-            MaxValue = 9,
+            MaxValue = Math.Max(MaxAirline, _initial.Airline.Value),
             Value = _initial.Airline.Value,
             CustomMinimumSize = new Vector2(AirlineWidth, 0),
         };

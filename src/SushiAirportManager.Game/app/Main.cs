@@ -82,7 +82,7 @@ public partial class Main : Node2D
         _queues = new QueuePanel();
         _score = new ScorePanel();
         _editor = new ScheduleEditor();
-        _editor.Initialize(_schedule.Airfield, DraftsOf(_schedule));
+        _editor.Initialize(_schedule.Airfield, DraftsOf(_schedule), StartingDaySeed);
 
         panel.AddChild(_controls);
         panel.AddChild(new HSeparator());

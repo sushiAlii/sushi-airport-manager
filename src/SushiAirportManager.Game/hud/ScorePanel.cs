@@ -50,6 +50,7 @@ public partial class ScorePanel : VBoxContainer
     {
         foreach (var old in _problems.GetChildren())
         {
+            _problems.RemoveChild(old);
             old.QueueFree();
         }
 
