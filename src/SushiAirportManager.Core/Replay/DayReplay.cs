@@ -31,8 +31,6 @@ public sealed class DayReplay
         return new DayReplay([.. outcomes.Select(builder.Build)]);
     }
 
-    public ReplayClock NewClock() => new(Start, End);
-
     public LiveSnapshot At(SimulationTime time)
     {
         var onTheAirfield = FlightsOnTheAirfieldAt(time);
