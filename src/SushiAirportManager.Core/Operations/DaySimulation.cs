@@ -115,6 +115,7 @@ public sealed class DaySimulation
         var inBlockAt = from.Plus(extraTaxi);
 
         progress.Gate = gate.Id;
+        progress.Status = FlightStatus.Inbound;
         _board.Reserve(gate.Id, progress.Flight.Id);
         _scheduler.Schedule(inBlockAt, () => ArriveAtGate(progress, inBlockAt));
     }

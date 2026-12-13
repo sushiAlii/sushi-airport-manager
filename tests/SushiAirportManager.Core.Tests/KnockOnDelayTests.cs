@@ -167,6 +167,29 @@ public sealed class KnockOnDelayTests
     }
 
     [Fact]
+    public void A_held_aircraft_given_another_gate_is_no_longer_holding_while_it_taxis()
+    {
+        var day = Day(
+            LateBy((1, 30), (2, 40)),
+            Visit(1, AircraftSizeClass.Medium, _gate4, At(6, 0), At(7, 0)),
+            Visit(2, AircraftSizeClass.Medium, _gate3, At(6, 0), At(7, 0)),
+            Visit(3, AircraftSizeClass.Heavy, _gate3, At(7, 10), At(11, 0)));
+
+        day.RunUntil(At(7, 15));
+        var whileWaiting = OutcomeOf(day, 3).Status;
+        day.RunUntil(At(7, 20).Plus(Seconds(30)));
+        var whileTaxiing = OutcomeOf(day, 3).Status;
+        day.RunUntil(At(7, 21));
+        var atGate = OutcomeOf(day, 3).Status;
+
+        Assert.Equal(FlightStatus.HoldingForGate, whileWaiting);
+        Assert.Equal(FlightStatus.Inbound, whileTaxiing);
+        Assert.Equal(FlightStatus.AtGate, atGate);
+        Assert.Equal(_gate4, OutcomeOf(day, 3).ActualGate);
+        Assert.Equal(At(7, 20).Plus(Seconds(50)), OutcomeOf(day, 3).InBlock);
+    }
+
+    [Fact]
     public void A_gate_freed_on_schedule_is_free_for_the_next_flight_planned_there()
     {
         var day = Day(
