@@ -23,6 +23,31 @@ public sealed class RunwaySimulationTests
     private RunwaySimulation SingleRunway() =>
         new(SampleAirfields.Prototype(), RunwayTimings.Default, _announced.Add);
 
+    private RunwaySimulation TwoRunways()
+    {
+        var firstThreshold = new TaxiNodeId(1);
+        var secondThreshold = new TaxiNodeId(2);
+        var junction = new TaxiNodeId(3);
+        var stand = new TaxiNodeId(4);
+
+        var airfield = Airfield.Create(new AirfieldDraft(
+            Nodes: [firstThreshold, secondThreshold, junction, stand],
+            Runways:
+            [
+                new Runway(new RunwayId(1), "09L", firstThreshold),
+                new Runway(new RunwayId(2), "09R", secondThreshold),
+            ],
+            Gates: [new Gate(new GateId(1), "G1", stand, AircraftSizeClass.Super)],
+            Edges:
+            [
+                new TaxiEdge(firstThreshold, junction, Seconds(30)),
+                new TaxiEdge(secondThreshold, junction, Seconds(30)),
+                new TaxiEdge(junction, stand, Seconds(30)),
+            ])).Value;
+
+        return new RunwaySimulation(airfield, RunwayTimings.Default, _announced.Add);
+    }
+
     private static IReadOnlyList<RunwayMovement> RunDay(RunwaySimulation simulation, params MovementRequest[] requests)
     {
         foreach (var request in requests)
@@ -178,6 +203,51 @@ public sealed class RunwaySimulationTests
             Departure(2, AircraftSizeClass.Medium, 0));
 
         Assert.Equal([Seconds(0), Seconds(60)], movements.Select(movement => movement.Start));
+    }
+
+    [Fact]
+    public void Two_runways_take_simultaneous_requests_in_parallel()
+    {
+        var movements = RunDay(
+            TwoRunways(),
+            Departure(1, AircraftSizeClass.Medium, 0),
+            Departure(2, AircraftSizeClass.Medium, 0));
+
+        Assert.Equal([Seconds(0), Seconds(0)], movements.Select(movement => movement.Start));
+        Assert.Equal([new RunwayId(1), new RunwayId(2)], movements.Select(movement => movement.Runway));
+    }
+
+    [Fact]
+    public void A_third_simultaneous_request_waits_for_the_first_runway_to_free_up()
+    {
+        var movements = RunDay(
+            TwoRunways(),
+            Departure(1, AircraftSizeClass.Medium, 0),
+            Departure(2, AircraftSizeClass.Medium, 0),
+            Departure(3, AircraftSizeClass.Medium, 0));
+
+        Assert.Equal([Seconds(0), Seconds(0), Seconds(60)], movements.Select(movement => movement.Start));
+    }
+
+    [Fact]
+    public void A_lone_request_takes_the_lowest_numbered_runway()
+    {
+        var movements = RunDay(TwoRunways(), Departure(1, AircraftSizeClass.Medium, 0));
+
+        Assert.Equal(new RunwayId(1), Assert.Single(movements).Runway);
+    }
+
+    [Fact]
+    public void A_request_goes_to_the_runway_where_it_can_start_sooner()
+    {
+        var movements = RunDay(
+            TwoRunways(),
+            Departure(1, AircraftSizeClass.Heavy, 0),
+            Departure(2, AircraftSizeClass.Light, 0),
+            Departure(3, AircraftSizeClass.Light, 100));
+
+        Assert.Equal(new RunwayId(2), movements[2].Runway);
+        Assert.Equal(Seconds(100), movements[2].Start);
     }
 
     [Fact]
