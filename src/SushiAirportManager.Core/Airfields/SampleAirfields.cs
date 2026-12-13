@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Airfields;
@@ -19,10 +20,10 @@ public static class SampleAirfields
             Runways: [new Runway(new RunwayId(1), "09", threshold)],
             Gates:
             [
-                new Gate(new GateId(1), "A1", firstStand),
-                new Gate(new GateId(2), "A2", secondStand),
-                new Gate(new GateId(3), "A3", thirdStand),
-                new Gate(new GateId(4), "A4", fourthStand),
+                new Gate(new GateId(1), "A1", firstStand, AircraftSizeClass.Medium),
+                new Gate(new GateId(2), "A2", secondStand, AircraftSizeClass.Medium),
+                new Gate(new GateId(3), "A3", thirdStand, AircraftSizeClass.Heavy),
+                new Gate(new GateId(4), "A4", fourthStand, AircraftSizeClass.Super),
             ],
             Edges:
             [

@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Time;
 
@@ -12,6 +13,18 @@ public sealed class SampleAirfieldTests
 
         Assert.Single(airfield.Runways);
         Assert.Equal(4, airfield.Gates.Count);
+    }
+
+    [Fact]
+    public void The_prototype_gates_grow_in_size_with_distance_from_the_runway()
+    {
+        var airfield = SampleAirfields.Prototype();
+
+        var sizes = airfield.Gates.Select(gate => gate.MaxSize);
+
+        Assert.Equal(
+            [AircraftSizeClass.Medium, AircraftSizeClass.Medium, AircraftSizeClass.Heavy, AircraftSizeClass.Super],
+            sizes);
     }
 
     [Fact]
