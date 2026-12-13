@@ -1,6 +1,14 @@
 # Sushi Airport Manager
 
-2D airport management sim for PC and Steam. The player shapes the flight schedule and airfield layout, then watches a deterministic simulation play out the day. Godot 4.8 with C#, net10.0, C# 14. Do not use C# 15 features.
+2D airport management sim for PC and Steam. The player starts with a budget and grows the airport and its reputation. Time passes continuously, like Cities: Skylines, with pause, 1x, 2x and 4x. Godot 4.8 with C#, net10.0, C# 14. Do not use C# 15 features.
+
+## Design
+
+- The whole game is growing the airport and its reputation. There is no per-day target, goal or pass/fail verdict, and a day is only the unit the simulation produces income and reputation in. Do not propose daily goals.
+- The simulation only sees dated flights: one specific arrival and departure on one specific day. A recurring daily timetable is just the first generator of them, so weekly patterns, seasons, one-off flights and airline-driven slots can be added without touching the simulation.
+- The player's edits are commands applied at tick boundaries, allowed while paused, and they only affect the future.
+- Money and reputation accrue as events happen (a ledger), not at the end of a day.
+- Current state: until issues #39 to #43 land, the code still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Check `gh issue list --milestone "0 - Prototype"` for what is next.
 
 ## Layout
 
@@ -30,6 +38,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Exhaustive `switch` over record hierarchies. CS8509 is an error.
 - Warnings are errors in Core and tests. Meziantou analyzers are on. Fix the code, and only change `.editorconfig` for rules that are genuinely wrong for this project.
 - Determinism: all randomness goes through `SeededRandom`, all time through `SimulationTime` and `FixedStepClock`.
+- New simulation code must be saveable: scheduled work is an event record (type, owner id, due time, sequence number), never a lambda; each flight has its own keyed random stream; time and money are integers; never enumerate a `Dictionary` in simulation logic; ties are ordered by (time, priority, sequence). `DaySimulation` still uses lambdas until #39 replaces them.
 
 ## Godot rules
 
@@ -61,4 +70,4 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 
 ## Background
 
-Research reports live outside the repo in `/Users/sushi/dev/reports/`: `Airport manager game research.md` and `Godot C# conventions and tooling.md`. Open evidence gaps are tracked as `spike` issues.
+Research reports live outside the repo in `/Users/sushi/dev/reports/`: `Airport manager game research.md`, `Godot C# conventions and tooling.md` and `Live airport sim design research.md` (continuous-time architecture, saves, the growth and reputation loop, and real airport economics). Open evidence gaps are tracked as `spike` issues. Every fee, cost and weight in the code is a tuning guess unless the issue that introduced it cites a source.
