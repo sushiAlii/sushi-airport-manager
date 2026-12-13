@@ -96,11 +96,73 @@ public sealed class AirfieldConnectivityTests
     }
 
     [Fact]
-    public void Random_layouts_include_ones_the_rule_rejects_and_ones_it_accepts()
+    public void Random_layouts_get_exactly_the_connectivity_issues_a_reference_check_expects()
     {
-        var results = Enumerable.Range(1, 400).Select(seed => Airfield.Create(RandomLayouts.Draft((ulong)seed))).ToList();
+        var rejected = 0;
+        var accepted = 0;
 
-        Assert.Contains(results, result => result.IsSuccess);
-        Assert.Contains(results, result => !result.IsSuccess && result.Error.Any(issue => issue is RunwayCannotReachGate));
+        foreach (var seed in Enumerable.Range(1, 400))
+        {
+            var draft = RandomLayouts.Draft((ulong)seed);
+            var created = Airfield.Create(draft);
+            var expected = ExpectedConnectivityIssues(draft);
+            var actual = created.IsSuccess ? [] : created.Error.ToHashSet();
+
+            Assert.True(expected.SetEquals(actual), $"layout {seed}");
+
+            if (created.IsSuccess)
+            {
+                accepted++;
+            }
+            else
+            {
+                rejected++;
+            }
+        }
+
+        Assert.True(accepted > 0 && rejected > 0, $"{accepted} accepted, {rejected} rejected");
+    }
+
+    private static HashSet<LayoutIssue> ExpectedConnectivityIssues(AirfieldDraft draft)
+    {
+        var label = draft.Nodes.ToDictionary(node => node, node => node.Value);
+        var changed = true;
+
+        while (changed)
+        {
+            changed = false;
+
+            foreach (var edge in draft.Edges)
+            {
+                var lowest = Math.Min(label[edge.From], label[edge.To]);
+
+                if (label[edge.From] != lowest || label[edge.To] != lowest)
+                {
+                    label[edge.From] = lowest;
+                    label[edge.To] = lowest;
+                    changed = true;
+                }
+            }
+        }
+
+        var issues = new HashSet<LayoutIssue>();
+
+        foreach (var gate in draft.Gates)
+        {
+            var reaching = draft.Runways.Where(runway => label[runway.ThresholdNode] == label[gate.StandNode]).ToList();
+
+            if (reaching.Count == 0)
+            {
+                issues.Add(new GateCannotReachRunway(gate.Id));
+                continue;
+            }
+
+            foreach (var runway in draft.Runways.Except(reaching))
+            {
+                issues.Add(new RunwayCannotReachGate(runway.Id, gate.Id));
+            }
+        }
+
+        return issues;
     }
 }
