@@ -1,10 +1,11 @@
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Tests;
 
 public sealed class DayReplay
 {

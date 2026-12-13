@@ -3,7 +3,7 @@ using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Replay;
 
-internal static class FlightLateness
+public static class FlightLateness
 {
     public static SimulationTime At(FlightOutcome outcome, SimulationTime time)
     {

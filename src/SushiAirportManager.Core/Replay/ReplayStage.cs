@@ -3,7 +3,7 @@ using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Replay;
 
-internal sealed record ReplayStage(
+public sealed record ReplayStage(
     Placement Placement,
     SimulationTime From,
     SimulationTime Until,
