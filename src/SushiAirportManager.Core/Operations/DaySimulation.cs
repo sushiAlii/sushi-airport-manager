@@ -20,6 +20,7 @@ public sealed class DaySimulation
     private readonly Dictionary<GateId, Gate> _gates;
     private readonly Dictionary<RunwayId, Runway> _runways;
     private readonly GateBoard _board;
+    private readonly List<FlightMilestone> _milestones = [];
     private SimulationTime _now = SimulationTime.Zero;
 
     public DaySimulation(Schedule schedule, DayRules rules, ulong seed)
@@ -48,7 +49,50 @@ public sealed class DaySimulation
 
     public IReadOnlyList<RunwayMovement> RunwayMovements => _runway.Movements;
 
+    public IReadOnlyList<FlightMilestone> Milestones => _milestones;
+
+    public int FlightCount => _progress.Count;
+
+    public IReadOnlyList<FlightId> ScheduledFlights =>
+        [.. _outcomeOrder.Where(id => _progress[id].Status == FlightStatus.Scheduled)];
+
     public SimulationTime Now => _now;
+
+    public bool Contains(FlightId flight) => _progress.ContainsKey(flight);
+
+    public IReadOnlyList<LiveFlight> LiveFlights() =>
+        [
+            .. _outcomeOrder
+                .Select(id => _progress[id])
+                .Where(progress => progress.Status is not (FlightStatus.Scheduled or FlightStatus.Diverted))
+                .Select(progress => new LiveFlight(progress.Flight, progress.ToOutcome(), progress.ArrivalMovement, progress.DepartureMovement)),
+        ];
+
+    public WaitingOrder Waiting() =>
+        new(_runway.WaitingFor(MovementKind.Arrival), _runway.WaitingFor(MovementKind.Departure), _board.HoldOrder);
+
+    public FlightOutcome OutcomeOf(FlightId flight) =>
+        _progress.TryGetValue(flight, out var progress)
+            ? progress.ToOutcome()
+            : throw new ArgumentException($"Flight {flight.Value} is not in the simulation.", nameof(flight));
+
+    public int DiscardFinished()
+    {
+        var finished = _outcomeOrder.Where(id => IsFinished(_progress[id])).ToHashSet();
+
+        foreach (var id in finished)
+        {
+            var progress = _progress[id];
+
+            _scheduler.Cancel(progress.ApproachEvent);
+            _scheduler.Cancel(progress.FuelLimitEvent);
+            _progress.Remove(id);
+        }
+
+        _outcomeOrder.RemoveAll(finished.Contains);
+
+        return finished.Count;
+    }
 
     public SimulationTime ApproachTimeOf(Flight flight)
     {
@@ -176,6 +220,7 @@ public sealed class DaySimulation
         {
             progress.Status = FlightStatus.Diverted;
             progress.DivertedAt = time;
+            Record(progress, MilestoneKind.Diverted, time);
         }
     }
 
@@ -200,6 +245,8 @@ public sealed class DaySimulation
         var reachesStandAt = movement.Vacated.Plus(taxiIn);
 
         progress.Landing = movement.Start;
+        progress.ArrivalMovement = movement;
+        Record(progress, MilestoneKind.Landed, movement.Start);
         _scheduler.Schedule(reachesStandAt, new StandReached(progress.Flight.Id));
     }
 
@@ -239,6 +286,7 @@ public sealed class DaySimulation
 
         progress.InBlock = time;
         progress.Status = FlightStatus.AtGate;
+        Record(progress, MilestoneKind.InBlock, time);
         _board.OccupyUntil(gate, progress.Flight.Id, releasedAt);
         _scheduler.Schedule(offBlockAt, new PushbackDue(progress.Flight.Id));
         _scheduler.Schedule(releasedAt, new GateReleased(gate, progress.Flight.Id));
@@ -267,15 +315,29 @@ public sealed class DaySimulation
 
         progress.OffBlock = time;
         progress.Status = FlightStatus.Outbound;
+        Record(progress, MilestoneKind.OffBlock, time);
         progress.DepartureRequestedAt = requestAt;
         _runway.Request(new MovementRequest(flight.Id, MovementKind.Departure, flight.Size, requestAt));
     }
 
-    private static void TakeOff(FlightProgress progress, RunwayMovement movement)
+    private void TakeOff(FlightProgress progress, RunwayMovement movement)
     {
         progress.Takeoff = movement.Start;
         progress.Status = FlightStatus.Departed;
+        progress.DepartureMovement = movement;
+        Record(progress, MilestoneKind.TookOff, movement.Start);
     }
+
+    private bool IsFinished(FlightProgress progress) =>
+        progress.Status switch
+        {
+            FlightStatus.Diverted => true,
+            FlightStatus.Departed => progress.DepartureMovement!.Vacated <= _now,
+            _ => false,
+        };
+
+    private void Record(FlightProgress progress, MilestoneKind kind, SimulationTime at) =>
+        _milestones.Add(new FlightMilestone(progress.Flight.Id, kind, at));
 
     private SimulationTime NearestRunwayTime(Gate gate) =>
         _airfield.Runways

@@ -40,6 +40,15 @@ public sealed class RunwaySimulation
 
     public IReadOnlyList<RunwayMovement> Movements => _movements;
 
+    public IReadOnlyList<FlightId> WaitingFor(MovementKind kind) =>
+        [
+            .. _waiting
+                .Where(request => request.Kind == kind)
+                .OrderBy(request => request.RequestedAt)
+                .ThenBy(request => request.Flight.Value)
+                .Select(request => request.Flight),
+        ];
+
     public void Request(MovementRequest request)
     {
         if (request.RequestedAt < _clock)

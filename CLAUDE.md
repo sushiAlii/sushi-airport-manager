@@ -9,7 +9,8 @@
 - A `Timetable` of daily `TimetableSlot`s produces dated flights through `TimetableGenerator.Generate(timetable, cursor, horizon)`, and the `GeneratorCursor` records the next day to generate. A flight's id is `day * 1000 + slot` (`FlightNumbering`), so slots are numbered 1 to 999 and a flight's random luck never depends on which other slots exist.
 - The player's edits are commands applied at tick boundaries, allowed while paused, and they only affect the future.
 - Money and reputation accrue as events happen (a ledger), not at the end of a day.
-- Current state: until issues #41 to #43 land, the code still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Check `gh issue list --milestone "0 - Prototype"` for what is next.
+- The live world is `AirportSimulation` (`Live/`). `Advance(realSeconds)` applies queued commands, then runs whole 1-game-second ticks from a capped `TickAccumulator` (1x is 1 game minute per real second, at most 240 ticks per frame), pulling flights from the timetable a day ahead and discarding finished ones. `Submit(command)` validates and queues an `AirportCommand`. `Ledger` is the append-only money and reputation hook, and `View()` is what the map draws.
+- Current state: until issue #43 lands, the Godot game still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Build on `AirportSimulation` instead. Check `gh issue list --milestone "0 - Prototype"` for what is next.
 
 ## Layout
 
@@ -38,7 +39,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Validation returns every issue as a typed record via `Result<TValue, TError>`, not exceptions.
 - Exhaustive `switch` over record hierarchies. CS8509 is an error.
 - Warnings are errors in Core and tests. Meziantou analyzers are on. Fix the code, and only change `.editorconfig` for rules that are genuinely wrong for this project.
-- Determinism: all randomness goes through `SeededRandom`, all time through `SimulationTime` and `FixedStepClock`.
+- Determinism: all randomness goes through `SeededRandom`, all time through `SimulationTime`, and real frame time only ever enters through `TickAccumulator`.
 - New simulation code must be saveable: scheduled work is an event record (type, owner id, due time, sequence number), never a lambda; each flight has its own keyed random stream; time and money are integers; never enumerate a `Dictionary` in simulation logic; ties are ordered by (time, priority, sequence). Events are sealed records deriving from `SimulationEvent`, scheduled on `EventScheduler`, which returns an `EventId` for `Cancel`. A new event type is handled in one dispatcher switch (`DaySimulation.Dispatch`, `RunwaySimulation.Handle`), and a test fails if an event holds anything but plain data.
 
 ## Godot rules

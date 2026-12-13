@@ -1,6 +1,7 @@
 using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Simulation;
 using SushiAirportManager.Core.Time;
 
@@ -13,6 +14,10 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
     public FlightLuck Luck { get; } = luck;
 
     public FlightStatus Status { get; set; } = FlightStatus.Scheduled;
+
+    public RunwayMovement? ArrivalMovement { get; set; }
+
+    public RunwayMovement? DepartureMovement { get; set; }
 
     public EventId ApproachEvent { get; set; }
 

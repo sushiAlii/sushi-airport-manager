@@ -8,4 +8,6 @@ public sealed record ScoringRules(FeeTable Fees, SimulationTime OnTimeThreshold,
         Fees: FeeTable.Default,
         OnTimeThreshold: SimulationTime.FromSeconds(15 * 60),
         GridlockShare: 0.20);
+
+    public bool IsOnTime(SimulationTime? delay) => delay is { } late && late < OnTimeThreshold;
 }
