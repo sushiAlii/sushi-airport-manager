@@ -134,6 +134,31 @@ public sealed class TickAccumulatorTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new TickAccumulator().Consume(double.NaN, GameSpeed.Normal));
     }
 
+    [Theory]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void An_infinite_frame_is_refused(double frame)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TickAccumulator().Consume(frame, GameSpeed.Fastest));
+    }
+
+    [Theory]
+    [InlineData(1e7)]
+    [InlineData(1e12)]
+    [InlineData(1e15)]
+    public void An_absurdly_long_frame_runs_the_capped_ticks_and_leaves_the_accumulator_working(double frame)
+    {
+        var accumulator = new TickAccumulator();
+
+        var hitch = accumulator.Consume(frame, GameSpeed.Fastest);
+        var next = accumulator.Consume(1.0, GameSpeed.Normal);
+
+        Assert.Equal(SimulationPace.MaxTicksPerFrame, hitch.Ticks);
+        Assert.True(hitch.Dropped > 0);
+        Assert.Equal(60, next.Ticks);
+        Assert.Equal(0, next.Dropped);
+    }
+
     [Fact]
     public void A_game_day_takes_twenty_four_real_minutes_at_normal_speed()
     {

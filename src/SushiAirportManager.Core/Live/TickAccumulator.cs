@@ -8,12 +8,12 @@ public sealed class TickAccumulator
 
     public TickBatch Consume(double realSeconds, GameSpeed speed)
     {
-        if (!(realSeconds >= 0))
+        if (!double.IsFinite(realSeconds) || realSeconds < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(realSeconds), realSeconds, "A frame cannot be negative or not a number.");
+            throw new ArgumentOutOfRangeException(nameof(realSeconds), realSeconds, "A frame cannot be negative, infinite or not a number.");
         }
 
-        var realMicroseconds = (long)Math.Round(realSeconds * MicrosecondsPerSecond);
+        var realMicroseconds = (long)Math.Round(Math.Min(realSeconds, SimulationPace.MaxFrameSeconds) * MicrosecondsPerSecond);
 
         _carriedGameMicroseconds += realMicroseconds * SimulationPace.GameSecondsPerRealSecond * (int)speed;
 
