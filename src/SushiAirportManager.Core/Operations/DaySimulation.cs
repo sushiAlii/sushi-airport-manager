@@ -71,6 +71,10 @@ public sealed class DaySimulation
 
         foreach (var id in finished)
         {
+            var progress = _progress[id];
+
+            _scheduler.Cancel(progress.ApproachEvent);
+            _scheduler.Cancel(progress.FuelLimitEvent);
             _progress.Remove(id);
         }
 

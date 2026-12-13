@@ -25,6 +25,20 @@ public sealed class DiscardFinishedTests
     private static SimulationTime TakeoffRollEnd => Seconds(25_255).Plus(RunwayTimings.Default.OccupancyFor(MovementKind.Departure, AircraftSizeClass.Medium));
 
     [Fact]
+    public void A_flight_discarded_before_its_fuel_limit_leaves_no_event_that_can_fire_later()
+    {
+        var quickTurn = Visit(1, AircraftSizeClass.Light, 1, At(6, 0), At(6, 25));
+        var day = CalmDay(quickTurn);
+
+        day.RunUntil(At(6, 27));
+        var discarded = day.DiscardFinished();
+        var later = Record.Exception(() => day.RunUntil(At(8, 0)));
+
+        Assert.Equal(1, discarded);
+        Assert.Null(later);
+    }
+
+    [Fact]
     public void Nothing_is_discarded_while_flights_are_scheduled_or_flying()
     {
         var day = CalmDay(_first, _second);
