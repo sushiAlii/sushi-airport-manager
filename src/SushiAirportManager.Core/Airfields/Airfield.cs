@@ -13,6 +13,7 @@ public sealed class Airfield
         Nodes = [.. draft.Nodes];
         Runways = [.. draft.Runways];
         Gates = [.. draft.Gates];
+        Taxiways = [.. draft.Edges];
         _graph = TaxiGraph.From(draft.Edges);
         _knownNodes = [.. draft.Nodes];
     }
@@ -22,6 +23,8 @@ public sealed class Airfield
     public IReadOnlyList<Runway> Runways { get; }
 
     public IReadOnlyList<Gate> Gates { get; }
+
+    public IReadOnlyList<TaxiEdge> Taxiways { get; }
 
     public TaxiRoute? ShortestTaxiRoute(TaxiNodeId from, TaxiNodeId to) =>
         _knownNodes.Contains(from) && _knownNodes.Contains(to) ? _graph.ShortestRoute(from, to) : null;
