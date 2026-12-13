@@ -1,6 +1,8 @@
 using Godot;
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
 using SushiAirportManager.Game.Editing;
@@ -12,62 +14,64 @@ namespace SushiAirportManager.Game.App;
 
 public partial class Main : Node2D
 {
-    private const ulong StartingDaySeed = 4;
+    private const ulong StartingSeed = 4;
     private const float PanelLeft = 1180;
     private const float PanelTop = 16;
     private const float PanelWidth = 700;
+    private const int StartHour = 5;
+    private const int StartMinute = 30;
 
     private static readonly Color _background = new(0.09f, 0.10f, 0.13f);
 
-    private Schedule _schedule = null!;
-    private ReplayPlayer _player = null!;
+    private readonly ScoringRules _scoring = ScoringRules.Default;
+
+    private AirportSimulation _airport = null!;
+    private LiveSnapshot _snapshot = null!;
+    private TickBatch _lastFrame;
     private AirfieldView _view = null!;
-    private ReplayControls _controls = null!;
+    private TimeControls _controls = null!;
     private QueuePanel _queues = null!;
-    private ScorePanel _score = null!;
-    private ScheduleEditor _editor = null!;
+    private StatsPanel _stats = null!;
+    private ProblemFeedPanel _feed = null!;
+    private TimetableEditor _editor = null!;
+
+    public AirportSimulation Airport => _airport;
 
     public override void _Ready()
     {
         RenderingServer.SetDefaultClearColor(_background);
 
-        _schedule = SampleSchedules.MorningRush();
-        _player = new ReplayPlayer(Day.Play(_schedule, DayRules.Default, ScoringRules.Default, StartingDaySeed));
+        _airport = new AirportSimulation(
+            SampleTimetables.MorningRush(),
+            DayRules.Default,
+            _scoring,
+            StartingSeed,
+            SimulationTime.FromSeconds((StartHour * 3_600) + (StartMinute * 60)));
+        _snapshot = _airport.View();
 
         _view = new AirfieldView();
         AddChild(_view);
         BuildPanel();
 
-        _controls.Bind(_player.Clock);
-        _score.Display(_player.Result.Score);
-        _editor.RunRequested += OnRunRequested;
+        _feed.FlightChosen += OnFlightChosen;
     }
 
     public override void _ExitTree()
     {
-        _editor.RunRequested -= OnRunRequested;
+        _feed.FlightChosen -= OnFlightChosen;
     }
 
     public override void _Process(double delta)
     {
-        _player.Clock.Advance(delta);
+        _lastFrame = _airport.Advance(delta);
+        _snapshot = _airport.View();
 
-        var snapshot = _player.Snapshot();
-        _view.Display(_schedule.Airfield, snapshot);
-        _queues.Display(snapshot.Queues);
-        _controls.Refresh();
+        _view.Display(_airport.Timetable.Airfield, _snapshot);
+        _queues.Display(_snapshot.Queues);
+        _controls.Refresh(_lastFrame);
+        _stats.Display(RecentActivity.Over(_airport.Ledger, _airport.Now, SimulationDay.Length, _scoring));
+        _feed.Display(_airport.Ledger);
     }
-
-    private static IReadOnlyList<FlightDraft> DraftsOf(Schedule schedule) =>
-    [
-        .. schedule.Flights.Select(flight => new FlightDraft(
-            flight.Id,
-            flight.Airline,
-            flight.Size,
-            flight.Gate,
-            ClockTimes.Format(flight.Arrival),
-            ClockTimes.Format(flight.Departure))),
-    ];
 
     private void BuildPanel()
     {
@@ -78,31 +82,37 @@ public partial class Main : Node2D
             CustomMinimumSize = new Vector2(PanelWidth, 0),
         };
 
-        _controls = new ReplayControls();
+        _controls = new TimeControls();
+        _controls.Initialize(_airport);
         _queues = new QueuePanel();
-        _score = new ScorePanel();
-        _editor = new ScheduleEditor();
-        _editor.Initialize(_schedule.Airfield, DraftsOf(_schedule), StartingDaySeed);
+        _stats = new StatsPanel();
+        _feed = new ProblemFeedPanel();
+        _feed.Initialize(_scoring);
+        _editor = new TimetableEditor();
+        _editor.Initialize(_airport);
 
         panel.AddChild(_controls);
         panel.AddChild(new HSeparator());
         panel.AddChild(_queues);
         panel.AddChild(new HSeparator());
-        panel.AddChild(_score);
+        panel.AddChild(_stats);
+        panel.AddChild(new HSeparator());
+        panel.AddChild(_feed);
         panel.AddChild(new HSeparator());
         panel.AddChild(_editor);
         layer.AddChild(panel);
         AddChild(layer);
     }
 
-    private void OnRunRequested(DayRequest request)
+    private void OnFlightChosen(FlightId flight)
     {
-        var rules = request.Calm ? DayRules.Calm : DayRules.Default;
-        var result = Day.Play(request.Schedule, rules, ScoringRules.Default, request.Seed);
+        if (_snapshot.MarkerOf(flight) is null)
+        {
+            _feed.ShowNotice($"Flight {flight.Value} has already left.");
+            return;
+        }
 
-        _schedule = request.Schedule;
-        _player = new ReplayPlayer(result);
-        _controls.Bind(_player.Clock);
-        _score.Display(result.Score);
+        _feed.ShowNotice(string.Empty);
+        _view.Highlight(flight);
     }
 }
