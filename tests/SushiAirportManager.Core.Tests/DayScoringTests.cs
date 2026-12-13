@@ -44,7 +44,12 @@ public sealed class DayScoringTests
             InBlock: _scheduledArrival.Plus(Seconds(arrivalLateSeconds)),
             OffBlock: _scheduledDeparture.Plus(Seconds(departureLateSeconds)),
             Takeoff: _scheduledDeparture.Plus(Seconds(departureLateSeconds)).Plus(Minutes(3)),
-            delays);
+            delays,
+            ArrivalRequested: _scheduledArrival.Minus(Minutes(5)),
+            StandReached: _scheduledArrival.Plus(Seconds(arrivalLateSeconds)),
+            GateAssigned: _scheduledArrival.Plus(Seconds(arrivalLateSeconds)),
+            DepartureRequested: _scheduledDeparture.Plus(Seconds(departureLateSeconds)).Plus(Minutes(1)),
+            DivertedAt: null);
 
     private static FlightOutcome Diverted(int id, params DelaySegment[] delays) =>
         new(
@@ -58,7 +63,12 @@ public sealed class DayScoringTests
             InBlock: null,
             OffBlock: null,
             Takeoff: null,
-            delays);
+            delays,
+            ArrivalRequested: _scheduledArrival.Minus(Minutes(5)),
+            StandReached: null,
+            GateAssigned: null,
+            DepartureRequested: null,
+            DivertedAt: _scheduledArrival.Plus(Minutes(25)));
 
     private static FlightOutcome Unfinished(int id) =>
         Completed(id, 0, 0) with { Status = FlightStatus.AtGate, OffBlock = null, Takeoff = null };
