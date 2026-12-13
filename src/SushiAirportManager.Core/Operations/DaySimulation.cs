@@ -15,17 +15,22 @@ public sealed class DaySimulation
     private readonly Dictionary<FlightId, FlightProgress> _progress;
     private readonly Dictionary<GateId, Gate> _gates;
     private readonly Dictionary<RunwayId, Runway> _runways;
+    private readonly GateBoard _board;
 
     public DaySimulation(Schedule schedule, DayRules rules, ulong seed)
+        : this(schedule, rules, flight => FlightLuck.Draw(rules, seed, flight))
+    {
+    }
+
+    public DaySimulation(Schedule schedule, DayRules rules, Func<Flight, FlightLuck> luckOf)
     {
         _airfield = schedule.Airfield;
         _rules = rules;
         _gates = _airfield.Gates.ToDictionary(gate => gate.Id);
         _runways = _airfield.Runways.ToDictionary(runway => runway.Id);
+        _board = new GateBoard(_airfield.Gates);
         _runway = new RunwaySimulation(_airfield, rules.Runway, OnRunwayAssigned, _scheduler);
-        _progress = schedule.Flights.ToDictionary(
-            flight => flight.Id,
-            flight => new FlightProgress(flight, FlightLuck.Draw(rules, seed, flight)));
+        _progress = schedule.Flights.ToDictionary(flight => flight.Id, flight => new FlightProgress(flight, luckOf(flight)));
 
         foreach (var progress in _progress.Values)
         {
@@ -68,22 +73,65 @@ public sealed class DaySimulation
 
     private void Land(FlightProgress progress, RunwayMovement movement)
     {
-        var gate = _gates[progress.Flight.Gate];
-        var taxiIn = RequireTaxiTime(_runways[movement.Runway].ThresholdNode, gate.StandNode);
-        var inBlockAt = movement.Vacated.Plus(taxiIn);
+        var planned = _gates[progress.Flight.Gate];
+        var taxiIn = RequireTaxiTime(_runways[movement.Runway].ThresholdNode, planned.StandNode);
+        var reachesStandAt = movement.Vacated.Plus(taxiIn);
 
         progress.Landing = movement.Start;
+        _scheduler.Schedule(reachesStandAt, () => ReachStand(progress, reachesStandAt));
+    }
+
+    private void ReachStand(FlightProgress progress, SimulationTime time)
+    {
+        if (_board.ChooseFor(progress.Flight, time) is { } gate)
+        {
+            TaxiToGate(progress, gate, time);
+            return;
+        }
+
+        progress.Status = FlightStatus.HoldingForGate;
+        progress.HoldStartedAt = time;
+        _board.Hold(progress);
+    }
+
+    private void TaxiToGate(FlightProgress progress, Gate gate, SimulationTime from)
+    {
+        var planned = _gates[progress.Flight.Gate];
+        var extraTaxi = gate.Id == planned.Id ? SimulationTime.Zero : RequireTaxiTime(planned.StandNode, gate.StandNode);
+        var inBlockAt = from.Plus(extraTaxi);
+
         progress.Gate = gate.Id;
+        _board.Reserve(gate.Id, progress.Flight.Id);
         _scheduler.Schedule(inBlockAt, () => ArriveAtGate(progress, inBlockAt));
     }
 
     private void ArriveAtGate(FlightProgress progress, SimulationTime time)
     {
+        var gate = progress.Gate!.Value;
         var offBlockAt = SimulationTime.Max(progress.Flight.Departure, time.Plus(progress.Luck.ActualTurnaround));
+        var releasedAt = offBlockAt.Plus(Schedule.GateReleaseBuffer);
 
         progress.InBlock = time;
         progress.Status = FlightStatus.AtGate;
+        _board.OccupyUntil(gate, progress.Flight.Id, releasedAt);
         _scheduler.Schedule(offBlockAt, () => PushBack(progress, offBlockAt));
+        _scheduler.Schedule(releasedAt, () => ReleaseGate(gate, progress.Flight.Id, releasedAt));
+    }
+
+    private void ReleaseGate(GateId gateId, FlightId leaving, SimulationTime time)
+    {
+        if (!_board.Vacate(gateId, leaving))
+        {
+            return;
+        }
+
+        var gate = _gates[gateId];
+
+        if (_board.TakeHolderFor(gate) is { } holder)
+        {
+            holder.GateWait = time.Minus(holder.HoldStartedAt!.Value);
+            TaxiToGate(holder, gate, time);
+        }
     }
 
     private void PushBack(FlightProgress progress, SimulationTime time)

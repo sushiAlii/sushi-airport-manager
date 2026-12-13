@@ -17,6 +17,10 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
 
     public SimulationTime ArrivalRequestedAt { get; set; }
 
+    public SimulationTime? HoldStartedAt { get; set; }
+
+    public SimulationTime GateWait { get; set; }
+
     public SimulationTime? Landing { get; set; }
 
     public SimulationTime? InBlock { get; set; }
@@ -49,6 +53,8 @@ internal sealed class FlightProgress(Flight flight, FlightLuck luck)
         {
             yield return new DelaySegment(DelayCause.AirborneHolding, landing.Minus(ArrivalRequestedAt));
         }
+
+        yield return new DelaySegment(DelayCause.GateWait, GateWait);
 
         if (InBlock is { } inBlock && OffBlock is { } offBlock)
         {
