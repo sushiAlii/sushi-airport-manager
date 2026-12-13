@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
+using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Replay;
 
 namespace SushiAirportManager.Game.Map;
@@ -13,6 +14,10 @@ public partial class AirfieldView : Node2D
     private const float GateHalfSize = 16;
     private const float MarkerOutline = 2;
     private const int LabelSize = 15;
+    private const double HighlightSeconds = 3;
+    private const float HighlightGap = 10;
+    private const float HighlightWidth = 3;
+    private const int HighlightSegments = 48;
 
     private static readonly Color _runway = new(0.20f, 0.22f, 0.26f);
     private static readonly Color _runwayMarking = new(0.45f, 0.47f, 0.52f);
@@ -21,9 +26,28 @@ public partial class AirfieldView : Node2D
     private static readonly Color _gate = new(0.28f, 0.31f, 0.38f);
     private static readonly Color _label = new(0.72f, 0.75f, 0.80f);
     private static readonly Color _outline = new(0.04f, 0.05f, 0.07f);
+    private static readonly Color _highlight = new(1f, 1f, 1f);
 
     private Airfield? _airfield;
     private LiveSnapshot? _snapshot;
+    private FlightId _highlighted;
+    private double _highlightLeft;
+
+    public void Highlight(FlightId flight)
+    {
+        _highlighted = flight;
+        _highlightLeft = HighlightSeconds;
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_highlightLeft > 0)
+        {
+            _highlightLeft = Math.Max(0, _highlightLeft - delta);
+            QueueRedraw();
+        }
+    }
 
     public void Display(Airfield airfield, LiveSnapshot snapshot)
     {
@@ -113,6 +137,11 @@ public partial class AirfieldView : Node2D
             DrawCircle(position, radius + MarkerOutline, _outline);
             DrawCircle(position, radius, DelayColours.For(marker.Behind));
             DrawText(marker.Flight.Value.ToString(CultureInfo.InvariantCulture), position + new Vector2(radius + 6, 5), _label);
+
+            if (_highlightLeft > 0 && marker.Flight == _highlighted)
+            {
+                DrawArc(position, radius + HighlightGap, 0, Mathf.Tau, HighlightSegments, _highlight, HighlightWidth);
+            }
         }
     }
 
