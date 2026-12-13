@@ -5,8 +5,8 @@ namespace SushiAirportManager.Core.Aircraft;
 public static class WakeSeparationTable
 {
     private const double BaselineSeconds = 60;
-    private const double HeavyLeaderSeconds = 120;
-    private const double SuperLeaderSeconds = 180;
+    private const double StandardWakeSeconds = 120;
+    private const double SuperWakeSeconds = 180;
 
     public static SimulationTime MinimumGap(AircraftSizeClass leader, AircraftSizeClass follower) =>
         SimulationTime.FromSeconds(SecondsBetween(leader, follower));
@@ -14,10 +14,10 @@ public static class WakeSeparationTable
     private static double SecondsBetween(AircraftSizeClass leader, AircraftSizeClass follower) =>
         (leader, follower) switch
         {
-            (AircraftSizeClass.Super, AircraftSizeClass.Heavy) => HeavyLeaderSeconds,
-            (AircraftSizeClass.Super, AircraftSizeClass.Medium or AircraftSizeClass.Light) => SuperLeaderSeconds,
-            (AircraftSizeClass.Heavy, AircraftSizeClass.Medium or AircraftSizeClass.Light) => HeavyLeaderSeconds,
-            (AircraftSizeClass.Medium, AircraftSizeClass.Light) => HeavyLeaderSeconds,
+            (AircraftSizeClass.Super, AircraftSizeClass.Heavy) => StandardWakeSeconds,
+            (AircraftSizeClass.Super, AircraftSizeClass.Medium or AircraftSizeClass.Light) => SuperWakeSeconds,
+            (AircraftSizeClass.Heavy, AircraftSizeClass.Medium or AircraftSizeClass.Light) => StandardWakeSeconds,
+            (AircraftSizeClass.Medium, AircraftSizeClass.Light) => StandardWakeSeconds,
             _ => BaselineSeconds,
         };
 }

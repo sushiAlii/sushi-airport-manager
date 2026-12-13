@@ -34,7 +34,7 @@ public sealed class WakeSeparationTableTests
     [InlineData(AircraftSizeClass.Light, AircraftSizeClass.Heavy)]
     [InlineData(AircraftSizeClass.Medium, AircraftSizeClass.Super)]
     [InlineData(AircraftSizeClass.Super, AircraftSizeClass.Super)]
-    public void Following_an_aircraft_of_the_same_or_lighter_class_needs_the_baseline_gap(
+    public void Following_an_equal_or_lighter_leader_needs_the_baseline_gap(
         AircraftSizeClass leader,
         AircraftSizeClass follower) =>
         Assert.Equal(Seconds(60), WakeSeparationTable.MinimumGap(leader, follower));
