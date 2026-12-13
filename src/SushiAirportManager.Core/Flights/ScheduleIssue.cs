@@ -8,6 +8,8 @@ public abstract record ScheduleIssue;
 
 public sealed record DuplicateFlight(FlightId Flight) : ScheduleIssue;
 
+public sealed record UndefinedSizeClass(FlightId Flight) : ScheduleIssue;
+
 public sealed record UnknownGate(FlightId Flight, GateId Gate) : ScheduleIssue;
 
 public sealed record SizeExceedsGate(

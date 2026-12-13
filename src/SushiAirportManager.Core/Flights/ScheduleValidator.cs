@@ -12,8 +12,11 @@ internal static class ScheduleValidator
         return
         [
             .. DuplicateFlights(flights),
+            .. flights.Where(flight => !HasDefinedSize(flight)).Select(flight => new UndefinedSizeClass(flight.Id)),
             .. flights.SelectMany(flight => GateIssuesOf(flight, gates)),
-            .. flights.Where(IsDepartingTooSoon).Select(flight => new DepartureTooSoon(flight.Id, Turnaround.MinimumFor(flight.Size))),
+            .. flights
+                .Where(flight => HasDefinedSize(flight) && IsDepartingTooSoon(flight))
+                .Select(flight => new DepartureTooSoon(flight.Id, Turnaround.MinimumFor(flight.Size))),
             .. GateOverlaps(flights),
         ];
     }
@@ -30,11 +33,13 @@ internal static class ScheduleValidator
         {
             yield return new UnknownGate(flight.Id, flight.Gate);
         }
-        else if (flight.Size > gate.MaxSize)
+        else if (HasDefinedSize(flight) && flight.Size > gate.MaxSize)
         {
             yield return new SizeExceedsGate(flight.Id, flight.Gate, flight.Size, gate.MaxSize);
         }
     }
+
+    private static bool HasDefinedSize(Flight flight) => Enum.IsDefined(flight.Size);
 
     private static bool IsDepartingTooSoon(Flight flight) =>
         flight.Departure < flight.Arrival.Plus(Turnaround.MinimumFor(flight.Size));

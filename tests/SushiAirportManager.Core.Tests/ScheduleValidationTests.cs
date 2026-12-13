@@ -80,6 +80,26 @@ public sealed class ScheduleValidationTests
             IssuesOf(FlightOf(1, 1, AircraftSizeClass.Heavy, 0, 120)));
 
     [Fact]
+    public void An_undefined_size_class_is_reported_instead_of_throwing()
+    {
+        var undefinedSize = (AircraftSizeClass)99;
+
+        var issues = IssuesOf(FlightOf(1, 1, undefinedSize, 0, 60));
+
+        Assert.Equal([new UndefinedSizeClass(new FlightId(1))], issues);
+    }
+
+    [Fact]
+    public void Editing_in_a_flight_with_an_undefined_size_class_fails_without_throwing()
+    {
+        var original = ScheduleOf(FlightOf(1, 1, AircraftSizeClass.Medium, 0, 60));
+
+        var edited = original.WithFlight(FlightOf(2, 2, (AircraftSizeClass)99, 0, 60));
+
+        Assert.False(edited.IsSuccess);
+    }
+
+    [Fact]
     public void A_departure_before_the_minimum_turnaround_is_reported() =>
         Assert.Contains(
             new DepartureTooSoon(new FlightId(1), Turnaround.MinimumFor(AircraftSizeClass.Medium)),
