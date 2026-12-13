@@ -15,7 +15,12 @@ public sealed record FlightOutcome(
     SimulationTime? InBlock,
     SimulationTime? OffBlock,
     SimulationTime? Takeoff,
-    IReadOnlyList<DelaySegment> Delays)
+    IReadOnlyList<DelaySegment> Delays,
+    SimulationTime ArrivalRequested = default,
+    SimulationTime? StandReached = null,
+    SimulationTime? GateAssigned = null,
+    SimulationTime? DepartureRequested = null,
+    SimulationTime? DivertedAt = null)
 {
     public SimulationTime? ArrivalDelay => DelayPast(InBlock, ScheduledArrival);
 
