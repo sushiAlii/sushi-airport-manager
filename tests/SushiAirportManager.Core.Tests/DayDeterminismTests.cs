@@ -9,34 +9,7 @@ namespace SushiAirportManager.Core.Tests;
 
 public sealed class DayDeterminismTests
 {
-    private static readonly AircraftSizeClass[] _allClasses = Enum.GetValues<AircraftSizeClass>();
-
-    private static Schedule BusySchedule(ulong seed, int flightCount)
-    {
-        var random = new SeededRandom(seed);
-        var schedule = Schedule.Create([], TestAirfields.ManyGates(12)).Value;
-
-        foreach (var number in Enumerable.Range(1, flightCount))
-        {
-            var size = _allClasses[random.NextInt(_allClasses.Length)];
-            var arrival = SimulationTime.FromSeconds(6 * 3_600 + random.NextInt(12 * 3_600));
-            var departure = arrival.Plus(Turnaround.MinimumFor(size)).Plus(SimulationTime.FromSeconds(random.NextInt(1_800)));
-
-            foreach (var gate in Enumerable.Range(1, 12))
-            {
-                var candidate = new Flight(new FlightId(number), new AirlineId(1), size, new GateId(gate), arrival, departure);
-                var placed = schedule.WithFlight(candidate);
-
-                if (placed.IsSuccess)
-                {
-                    schedule = placed.Value;
-                    break;
-                }
-            }
-        }
-
-        return schedule;
-    }
+    private static Schedule BusySchedule(ulong seed, int flightCount) => TestSchedules.Busy(seed, flightCount);
 
     private static IReadOnlyList<FlightOutcome> PlayDay(Schedule schedule, DayRules rules, ulong seed)
     {
