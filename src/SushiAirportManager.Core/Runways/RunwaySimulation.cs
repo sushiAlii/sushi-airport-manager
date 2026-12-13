@@ -18,20 +18,24 @@ public sealed class RunwaySimulation
     private SimulationTime _clock = SimulationTime.Zero;
 
     public RunwaySimulation(Airfield airfield, RunwayTimings timings, Action<RunwayMovement> onAssigned)
-        : this(airfield, timings, onAssigned, null)
     {
+        _scheduler = new EventScheduler(Handle);
+        _timings = timings;
+        _onAssigned = onAssigned;
+        _lanes = LanesOf(airfield);
     }
 
     public RunwaySimulation(
         Airfield airfield,
         RunwayTimings timings,
         Action<RunwayMovement> onAssigned,
-        EventScheduler? scheduler)
+        EventScheduler scheduler)
     {
-        _scheduler = scheduler ?? new EventScheduler(Handle);
+        ArgumentNullException.ThrowIfNull(scheduler);
+        _scheduler = scheduler;
         _timings = timings;
         _onAssigned = onAssigned;
-        _lanes = [.. airfield.Runways.OrderBy(runway => runway.Id.Value).Select(runway => new RunwayLane(runway.Id))];
+        _lanes = LanesOf(airfield);
     }
 
     public IReadOnlyList<RunwayMovement> Movements => _movements;
@@ -160,6 +164,9 @@ public sealed class RunwaySimulation
             ? Later(gap, _timings.ApproachSpacing)
             : gap;
     }
+
+    private static List<RunwayLane> LanesOf(Airfield airfield) =>
+        [.. airfield.Runways.OrderBy(runway => runway.Id.Value).Select(runway => new RunwayLane(runway.Id))];
 
     private static SimulationTime Later(SimulationTime first, SimulationTime second) =>
         first >= second ? first : second;

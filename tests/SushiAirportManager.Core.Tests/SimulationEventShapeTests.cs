@@ -16,7 +16,12 @@ public sealed class SimulationEventShapeTests
         type.GetMethod("<Clone>$", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is not null;
 
     private static bool IsPlainData(Type type) =>
-        type.IsValueType || type == typeof(string) || (IsRecord(type) && type.IsSealed);
+        type == typeof(string)
+        || (type.IsValueType && type.GetProperties(BindingFlags.Instance | BindingFlags.Public).All(HasPlainType))
+        || (IsRecord(type) && type.IsSealed && type.GetProperties(BindingFlags.Instance | BindingFlags.Public).All(HasPlainType));
+
+    private static bool HasPlainType(PropertyInfo property) =>
+        string.Equals(property.Name, "EqualityContract", StringComparison.Ordinal) || IsPlainData(property.PropertyType);
 
     public static TheoryData<string> EventNames => [.. _eventTypes.Select(type => type.Name)];
 
@@ -55,10 +60,24 @@ public sealed class SimulationEventShapeTests
 
         var offenders = type
             .GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(property => !string.Equals(property.Name, "EqualityContract", StringComparison.Ordinal) && !IsPlainData(property.PropertyType))
+            .Where(property => !HasPlainType(property))
             .Select(property => $"{property.Name}: {property.PropertyType.Name}")
             .ToList();
 
         Assert.Empty(offenders);
     }
+
+    [Fact]
+    public void The_guard_looks_inside_nested_records_and_rejects_delegates_and_collections()
+    {
+        Assert.True(IsPlainData(typeof(Runways.MovementRequest)));
+        Assert.False(IsPlainData(typeof(Action)));
+        Assert.False(IsPlainData(typeof(List<int>)));
+        Assert.False(IsPlainData(typeof(Capturing)));
+        Assert.False(IsPlainData(typeof(HoldsCapturing)));
+    }
+
+    private sealed record Capturing(Func<int> Compute);
+
+    private sealed record HoldsCapturing(Capturing Inner);
 }

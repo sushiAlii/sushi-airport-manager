@@ -147,6 +147,21 @@ public sealed class EventSchedulerTests
     }
 
     [Fact]
+    public void An_unset_event_id_cancels_nothing()
+    {
+        _scheduler.Schedule(Seconds(5), new Probe("first"));
+
+        Assert.False(_scheduler.Cancel(default));
+
+        _scheduler.RunDueEvents(Seconds(5));
+        Assert.Equal(["first"], _ran);
+    }
+
+    [Fact]
+    public void A_scheduler_needs_a_dispatcher() =>
+        Assert.Throws<ArgumentNullException>(() => new EventScheduler(null!));
+
+    [Fact]
     public void Pending_count_excludes_cancelled_events()
     {
         var first = _scheduler.Schedule(Seconds(5), new Probe("a"));

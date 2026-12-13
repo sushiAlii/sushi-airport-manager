@@ -2,12 +2,19 @@ using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Simulation;
 
-public sealed class EventScheduler(Action<SimulationEvent, SimulationTime> dispatch)
+public sealed class EventScheduler
 {
+    private readonly Action<SimulationEvent, SimulationTime> _dispatch;
     private readonly PriorityQueue<ScheduledEvent, (SimulationTime At, int Priority, long Sequence)> _queue = new();
     private readonly HashSet<long> _pending = [];
     private readonly HashSet<long> _cancelled = [];
-    private long _nextSequence;
+    private long _nextSequence = 1;
+
+    public EventScheduler(Action<SimulationEvent, SimulationTime> dispatch)
+    {
+        ArgumentNullException.ThrowIfNull(dispatch);
+        _dispatch = dispatch;
+    }
 
     public int PendingCount => _pending.Count;
 
@@ -50,7 +57,7 @@ public sealed class EventScheduler(Action<SimulationEvent, SimulationTime> dispa
             }
 
             _pending.Remove(next.Sequence);
-            dispatch(next.Event, key.At);
+            _dispatch(next.Event, key.At);
             executed++;
         }
 
