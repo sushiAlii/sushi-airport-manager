@@ -171,6 +171,28 @@ public sealed class TimetableGeneratorTests
     }
 
     [Fact]
+    public void A_horizon_a_year_ahead_is_still_allowed() =>
+        Assert.Equal(366 * 3, Generate(Daily(), GeneratorCursor.Start, DayStart(365)).Flights.Count);
+
+    [Fact]
+    public void A_horizon_more_than_a_year_ahead_is_refused_instead_of_generating_forever() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => Generate(Daily(), GeneratorCursor.Start, DayStart(366)));
+
+    [Fact]
+    public void The_largest_possible_horizon_is_refused() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => Generate(Daily(), GeneratorCursor.Start, new SimulationTime(long.MaxValue)));
+
+    [Fact]
+    public void The_limit_counts_from_the_cursor_not_from_the_start()
+    {
+        var cursor = new GeneratorCursor(new SimulationDay(1_000));
+
+        var generated = Generate(Daily(), cursor, DayStart(1_000 + 365));
+
+        Assert.Equal(new GeneratorCursor(new SimulationDay(1_366)), generated.Cursor);
+    }
+
+    [Fact]
     public void The_cursor_is_plain_data_that_compares_by_value() =>
         Assert.Equal(new GeneratorCursor(new SimulationDay(2)), new GeneratorCursor(new SimulationDay(2)));
 }

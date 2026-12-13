@@ -53,6 +53,32 @@ public sealed class SimulationDayTests
     public void The_time_within_the_day_is_what_remains() =>
         Assert.Equal(Hours(2.5), SimulationDay.TimeOfDay(Hours(48 + 2.5)));
 
+    [Theory]
+    [InlineData(-0.001, -1, 23.999)]
+    [InlineData(-1, -1, 23)]
+    [InlineData(-24, -1, 0)]
+    [InlineData(-24.5, -2, 23.5)]
+    public void A_time_before_the_start_belongs_to_an_earlier_day(double hours, int expectedDay, double expectedTimeOfDay)
+    {
+        var time = Hours(hours);
+
+        Assert.Equal(new SimulationDay(expectedDay), SimulationDay.Of(time));
+        Assert.Equal(Hours(expectedTimeOfDay), SimulationDay.TimeOfDay(time));
+    }
+
+    [Theory]
+    [InlineData(-0.001)]
+    [InlineData(-7.25)]
+    [InlineData(-30)]
+    [InlineData(0)]
+    [InlineData(61.5)]
+    public void A_day_and_a_time_of_day_always_round_trip_even_before_the_start(double hours)
+    {
+        var time = Hours(hours);
+
+        Assert.Equal(time, SimulationDay.Of(time).At(SimulationDay.TimeOfDay(time)));
+    }
+
     [Fact]
     public void A_day_and_a_time_of_day_round_trip()
     {
