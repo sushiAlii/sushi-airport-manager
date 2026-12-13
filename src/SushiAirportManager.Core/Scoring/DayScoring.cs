@@ -22,6 +22,8 @@ public static class DayScoring
 
     public static DayScore Score(Schedule schedule, IReadOnlyList<FlightOutcome> outcomes, ScoringRules rules)
     {
+        RequireOneOutcomePerFlight(schedule, outcomes);
+
         var flights = schedule.Flights.ToDictionary(flight => flight.Id);
         var scored = outcomes.Select(outcome => ScoreFlight(flights[outcome.Flight], outcome, rules)).ToList();
 
@@ -82,12 +84,30 @@ public static class DayScoring
     private static bool IsOnTime(SimulationTime? delay, ScoringRules rules) =>
         delay is { } late && late < rules.OnTimeThreshold;
 
+    private static void RequireOneOutcomePerFlight(Schedule schedule, IReadOnlyList<FlightOutcome> outcomes)
+    {
+        var scheduled = schedule.Flights.Select(flight => flight.Id).ToHashSet();
+        var reported = outcomes.Select(outcome => outcome.Flight).ToList();
+
+        if (reported.Count != scheduled.Count || !scheduled.SetEquals(reported))
+        {
+            throw new InvalidOperationException(
+                $"The {reported.Count} outcomes do not match the schedule's {scheduled.Count} flights, one outcome per flight is required.");
+        }
+    }
+
     private static void RequireFinished(FlightOutcome outcome)
     {
         if (outcome.Status is not (FlightStatus.Departed or FlightStatus.Diverted))
         {
             throw new InvalidOperationException(
                 $"Flight {outcome.Flight.Value} has not finished its day and is still {outcome.Status}.");
+        }
+
+        if (outcome.Status == FlightStatus.Departed && (outcome.InBlock is null || outcome.OffBlock is null || outcome.Takeoff is null))
+        {
+            throw new InvalidOperationException(
+                $"Flight {outcome.Flight.Value} is marked departed but is missing a gate or takeoff time.");
         }
     }
 

@@ -234,4 +234,42 @@ public sealed class DayScoringTests
     [Fact]
     public void A_flight_still_in_progress_cannot_be_scored() =>
         Assert.Throws<InvalidOperationException>(() => Score(OneMedium, Unfinished(1)));
+
+    [Fact]
+    public void A_departed_flight_missing_a_milestone_cannot_be_scored()
+    {
+        var missingInBlock = Completed(1, 0, 0) with { InBlock = null };
+        var missingOffBlock = Completed(1, 0, 0) with { OffBlock = null };
+        var missingTakeoff = Completed(1, 0, 0) with { Takeoff = null };
+
+        Assert.All(
+            new[] { missingInBlock, missingOffBlock, missingTakeoff },
+            outcome => Assert.Throws<InvalidOperationException>(() => Score(OneMedium, outcome)));
+    }
+
+    [Fact]
+    public void An_outcome_for_a_flight_outside_the_schedule_cannot_be_scored()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Score(OneMedium, Completed(2, 0, 0)));
+
+        Assert.Contains("match the schedule", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_scheduled_flight_with_no_outcome_cannot_be_scored()
+    {
+        var schedule = ScheduleOf((1, AircraftSizeClass.Medium), (2, AircraftSizeClass.Medium));
+
+        var error = Assert.Throws<InvalidOperationException>(() => Score(schedule, Completed(1, 0, 0)));
+
+        Assert.Contains("match the schedule", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_duplicated_outcome_cannot_be_scored()
+    {
+        var schedule = ScheduleOf((1, AircraftSizeClass.Medium), (2, AircraftSizeClass.Medium));
+
+        Assert.Throws<InvalidOperationException>(() => Score(schedule, Completed(1, 0, 0), Completed(1, 0, 0)));
+    }
 }

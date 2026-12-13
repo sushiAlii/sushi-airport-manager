@@ -4,15 +4,15 @@ public readonly record struct Money(long Cents) : IComparable<Money>
 {
     public static Money Zero => new(0);
 
-    public static Money FromUnits(long units) => new(units * 100);
+    public static Money FromUnits(long units) => new(checked(units * 100));
 
     public static Money Sum(IEnumerable<Money> amounts) => new(amounts.Sum(amount => amount.Cents));
 
     public int CompareTo(Money other) => Cents.CompareTo(other.Cents);
 
-    public Money Plus(Money other) => new(Cents + other.Cents);
+    public Money Plus(Money other) => new(checked(Cents + other.Cents));
 
-    public Money Times(int count) => new(Cents * count);
+    public Money Times(int count) => new(checked(Cents * count));
 
     public static bool operator <(Money left, Money right) => left.CompareTo(right) < 0;
 
