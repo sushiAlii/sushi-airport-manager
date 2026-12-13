@@ -10,6 +10,7 @@ namespace SushiAirportManager.Core.Tests;
 
 public sealed class LedgerTests
 {
+    private const double OneTick = 1.0 / 60;
     private const int BurstFlights = 40;
     private const int FlightsPerDay = 90;
     private const int HoursUntilDayOneBegins = 26;
@@ -109,9 +110,16 @@ public sealed class LedgerTests
     {
         var airport = TestAirports.Live(LoneFlight(), DayRules.Calm, TestAirports.Seed);
 
-        TestAirports.RunFor(airport, (int)(21_489 / 60));
+        var landing = SimulationTime.FromSeconds(21_490);
 
-        Assert.Empty(airport.Ledger);
+        while (airport.Now < landing)
+        {
+            airport.Advance(OneTick);
+
+            Assert.Equal(airport.Now >= landing, airport.Ledger.Count > 0);
+        }
+
+        Assert.Equal(["21490000 landed 1"], TestLedger.Describe(airport.Ledger));
     }
 
     [Fact]
@@ -119,12 +127,14 @@ public sealed class LedgerTests
     {
         var airport = TestAirports.Rush(calm: false);
 
-        for (var frame = 0; frame < 14 * 60; frame++)
+        while (airport.Now < SimulationTime.FromSeconds(14 * 3_600))
         {
-            airport.Advance(1.0);
+            airport.Advance(OneTick);
 
-            Assert.All(airport.Ledger, entry => Assert.True(entry.At <= airport.Now));
+            Assert.True(airport.Ledger.Count == 0 || airport.Ledger[^1].At <= airport.Now);
         }
+
+        Assert.NotEmpty(airport.Ledger);
     }
 
     [Theory]
