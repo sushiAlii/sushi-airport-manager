@@ -13,7 +13,7 @@ internal sealed class LiveViewBuilder(Airfield airfield)
 
     private readonly AirfieldRoutes _routes = new(airfield);
 
-    public ReplaySnapshot Build(SimulationTime time, IReadOnlyList<LiveFlight> flights, WaitingOrder waiting)
+    public LiveSnapshot Build(SimulationTime time, IReadOnlyList<LiveFlight> flights, WaitingOrder waiting)
     {
         var markers = new List<FlightMarker>(flights.Count);
 
@@ -33,7 +33,7 @@ internal sealed class LiveViewBuilder(Airfield airfield)
             }
         }
 
-        return new ReplaySnapshot(time, markers, QueueCounts.Of(markers));
+        return new LiveSnapshot(time, markers, QueueCounts.Of(markers));
     }
 
     private ReplayStage? StageOf(LiveFlight flight, SimulationTime time) =>

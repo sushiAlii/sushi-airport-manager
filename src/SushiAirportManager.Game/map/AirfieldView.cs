@@ -23,9 +23,9 @@ public partial class AirfieldView : Node2D
     private static readonly Color _outline = new(0.04f, 0.05f, 0.07f);
 
     private Airfield? _airfield;
-    private ReplaySnapshot? _snapshot;
+    private LiveSnapshot? _snapshot;
 
-    public void Display(Airfield airfield, ReplaySnapshot snapshot)
+    public void Display(Airfield airfield, LiveSnapshot snapshot)
     {
         _airfield = airfield;
         _snapshot = snapshot;
@@ -103,7 +103,7 @@ public partial class AirfieldView : Node2D
         }
     }
 
-    private void DrawMarkers(ReplaySnapshot snapshot)
+    private void DrawMarkers(LiveSnapshot snapshot)
     {
         foreach (var marker in snapshot.Markers)
         {

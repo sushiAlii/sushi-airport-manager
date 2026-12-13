@@ -33,7 +33,7 @@ public sealed class DayReplay
 
     public ReplayClock NewClock() => new(Start, End);
 
-    public ReplaySnapshot At(SimulationTime time)
+    public LiveSnapshot At(SimulationTime time)
     {
         var onTheAirfield = FlightsOnTheAirfieldAt(time);
         var markers = new List<FlightMarker>(onTheAirfield.Count);
@@ -43,7 +43,7 @@ public sealed class DayReplay
             markers.Add(MarkerFor(flight, QueuePositionOf(flight, onTheAirfield), time));
         }
 
-        return new ReplaySnapshot(time, markers, QueueCounts.Of(markers));
+        return new LiveSnapshot(time, markers, QueueCounts.Of(markers));
     }
 
     private List<ActiveFlight> FlightsOnTheAirfieldAt(SimulationTime time)

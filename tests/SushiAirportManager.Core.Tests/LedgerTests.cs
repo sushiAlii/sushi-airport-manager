@@ -32,19 +32,6 @@ public sealed class LedgerTests
             ],
             SampleAirfields.Prototype()).Value;
 
-    private static Schedule Burst()
-    {
-        var flights = Enumerable.Range(1, BurstFlights).Select(number => new Flight(
-            new FlightId(number),
-            new AirlineId(1),
-            AircraftSizeClass.Medium,
-            new GateId(number),
-            SimulationTime.FromSeconds(6 * 3_600),
-            SimulationTime.FromSeconds((6 * 3_600) + (45 * 60))));
-
-        return Schedule.Create(flights, TestAirfields.ManyGates(BurstFlights)).Value;
-    }
-
     private static PlayedDay Play(Schedule schedule, DayRules rules, ulong seed)
     {
         var batch = new DaySimulation(schedule, rules, seed);
@@ -58,7 +45,7 @@ public sealed class LedgerTests
 
     private static PlayedDay BusyDay(ulong seed) => Play(TestSchedules.Busy(seed, FlightsPerDay, 3), DayRules.Default, seed);
 
-    private static PlayedDay BurstDay() => Play(Burst(), DayRules.Calm, 1);
+    private static PlayedDay BurstDay() => Play(TestSchedules.Burst(BurstFlights), DayRules.Calm, 1);
 
     private static void AssertAgrees(PlayedDay played)
     {

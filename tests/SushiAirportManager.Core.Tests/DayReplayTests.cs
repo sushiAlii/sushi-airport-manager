@@ -46,7 +46,7 @@ public sealed class DayReplayTests
 
     private static FlightMarker MarkerAt(DayReplay replay, SimulationTime time) => replay.At(time).Markers.Single();
 
-    private static FlightMarker MarkerOf(ReplaySnapshot snapshot, int flight) =>
+    private static FlightMarker MarkerOf(LiveSnapshot snapshot, int flight) =>
         snapshot.Markers.Single(marker => marker.Flight == new FlightId(flight));
 
     private static SimulationTime Midpoint(SimulationTime from, SimulationTime until) =>
@@ -439,7 +439,7 @@ public sealed class DayReplayTests
         }.OfType<SimulationTime>();
 
     private static void AssertConsistent(
-        ReplaySnapshot snapshot,
+        LiveSnapshot snapshot,
         IReadOnlyDictionary<FlightId, FlightOutcome> outcomes,
         IReadOnlyList<RunwayMovement> movements)
     {
@@ -469,7 +469,7 @@ public sealed class DayReplayTests
         Assert.Equal(CountOf(snapshot, Placement.AtGate), snapshot.Queues.AtGates);
     }
 
-    private static int CountOf(ReplaySnapshot snapshot, Placement placement) =>
+    private static int CountOf(LiveSnapshot snapshot, Placement placement) =>
         snapshot.Markers.Count(marker => marker.Placement == placement);
 
     private static RunwayMovement MovementOf(FlightOutcome outcome, IReadOnlyList<RunwayMovement> movements, MovementKind kind) =>
