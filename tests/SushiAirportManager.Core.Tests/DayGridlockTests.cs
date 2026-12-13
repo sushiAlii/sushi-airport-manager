@@ -21,7 +21,7 @@ public sealed class DayGridlockTests
                 new GateId(number),
                 _scheduledArrival,
                 _scheduledDeparture)),
-            TestAirfields.ManyGates(12)).Value;
+            TestAirfields.ManyGates(Math.Max(12, flightCount))).Value;
 
     private static FlightOutcome OnTime(int id) =>
         new(
@@ -94,6 +94,14 @@ public sealed class DayGridlockTests
         Assert.False(Score(flights: 10, diverted: 4, lenient).Gridlocked);
         Assert.True(Score(flights: 10, diverted: 5, lenient).Gridlocked);
     }
+
+    [Fact]
+    public void A_gridlock_share_of_zero_does_not_make_a_day_without_diversions_gridlock() =>
+        Assert.False(Score(flights: 5, diverted: 0, ScoringRules.Default with { GridlockShare = 0 }).Gridlocked);
+
+    [Fact]
+    public void A_share_that_is_not_exact_in_floating_point_still_gridlocks_on_the_line() =>
+        Assert.True(Score(flights: 25, diverted: 7, ScoringRules.Default with { GridlockShare = 0.28 }).Gridlocked);
 
     [Fact]
     public void The_default_gridlock_limit_is_twenty_percent() =>

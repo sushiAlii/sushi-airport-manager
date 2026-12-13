@@ -75,7 +75,7 @@ public sealed class AirlineRelations
 
         var problems = score.Problems.Where(problem => flights.Contains(problem.Flight)).ToList();
         var diversions = problems.OfType<Diverted>().Count();
-        var lateEvents = problems.Sum(LateEventsIn);
+        var lateEvents = problems.Sum(problem => problem.LateEvents);
         var punctuality = 1 - (lateEvents / (2.0 * flights.Count));
         var before = SatisfactionOf(airline);
         var change = (int)Math.Round((punctuality - _rules.GoodPunctuality) * _rules.PointsPerPunctuality, MidpointRounding.AwayFromZero)
@@ -85,15 +85,6 @@ public sealed class AirlineRelations
 
         return new StandingChange(airline, before, after, punctuality, diversions, score.Gridlocked, after < _rules.LeaveBelow);
     }
-
-    private static int LateEventsIn(FlightProblem problem) =>
-        problem switch
-        {
-            LateArrival => 1,
-            LateDeparture => 1,
-            Diverted => 2,
-            _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, null),
-        };
 
     private void RequireKnownAirlines(Schedule schedule)
     {

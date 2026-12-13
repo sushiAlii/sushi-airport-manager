@@ -33,7 +33,7 @@ public static class DayScoring
             ArrivalsOnTime: scored.Count(flight => flight.ArrivalOnTime),
             DeparturesOnTime: scored.Count(flight => flight.DepartureOnTime),
             DivertedFlights: diverted,
-            Gridlocked: scored.Count > 0 && diverted >= rules.GridlockShare * scored.Count,
+            Gridlocked: diverted > 0 && diverted / (double)scored.Count >= rules.GridlockShare,
             LandingRevenue: Money.Sum(scored.Select(flight => flight.Landing)),
             PassengerRevenue: Money.Sum(scored.Select(flight => flight.PassengerRevenue)),
             Passengers: scored.Sum(flight => flight.Passengers),

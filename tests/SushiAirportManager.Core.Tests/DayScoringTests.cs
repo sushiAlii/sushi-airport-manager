@@ -148,6 +148,16 @@ public sealed class DayScoringTests
     }
 
     [Fact]
+    public void Each_problem_counts_how_many_of_a_flights_two_on_time_checks_it_spoils()
+    {
+        var flight = new FlightId(1);
+
+        Assert.Equal(1, new LateArrival(flight, Minutes(20), []).LateEvents);
+        Assert.Equal(1, new LateDeparture(flight, Minutes(20), []).LateEvents);
+        Assert.Equal(2, new Scoring.Diverted(flight, Money.Zero, []).LateEvents);
+    }
+
+    [Fact]
     public void A_late_flight_with_no_named_cause_has_no_main_cause()
     {
         var score = Score(OneMedium, Completed(1, 20 * 60, 0));
