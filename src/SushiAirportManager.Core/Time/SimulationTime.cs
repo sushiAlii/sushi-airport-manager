@@ -10,7 +10,11 @@ public readonly record struct SimulationTime(long Milliseconds) : IComparable<Si
 
     public int CompareTo(SimulationTime other) => Milliseconds.CompareTo(other.Milliseconds);
 
+    public static SimulationTime Max(SimulationTime first, SimulationTime second) => first >= second ? first : second;
+
     public SimulationTime Plus(SimulationTime duration) => new(Milliseconds + duration.Milliseconds);
+
+    public SimulationTime Minus(SimulationTime duration) => new(Milliseconds - duration.Milliseconds);
 
     public static bool operator <(SimulationTime left, SimulationTime right) => left.CompareTo(right) < 0;
 

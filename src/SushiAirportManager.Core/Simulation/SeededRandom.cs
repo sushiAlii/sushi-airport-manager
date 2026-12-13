@@ -33,4 +33,28 @@ public sealed class SeededRandom
     }
 
     public double NextDouble() => NextUInt32() / (uint.MaxValue + 1.0);
+
+    public double NextTriangular(double min, double mode, double max)
+    {
+        if (mode < min || mode > max)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(mode),
+                mode,
+                "The mode must lie between the minimum and the maximum.");
+        }
+
+        var span = max - min;
+
+        if (span <= 0)
+        {
+            return min;
+        }
+
+        var draw = NextDouble();
+
+        return draw < (mode - min) / span
+            ? min + Math.Sqrt(draw * span * (mode - min))
+            : max - Math.Sqrt((1 - draw) * span * (max - mode));
+    }
 }

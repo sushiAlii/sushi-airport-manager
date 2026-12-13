@@ -1,5 +1,6 @@
 using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
+using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Simulation;
 using SushiAirportManager.Core.Time;
 
@@ -7,7 +8,7 @@ namespace SushiAirportManager.Core.Runways;
 
 public sealed class RunwaySimulation
 {
-    private readonly EventScheduler _scheduler = new();
+    private readonly EventScheduler _scheduler;
     private readonly RunwayTimings _timings;
     private readonly Action<RunwayMovement> _onAssigned;
     private readonly List<RunwayLane> _lanes;
@@ -17,7 +18,17 @@ public sealed class RunwaySimulation
     private SimulationTime _clock = SimulationTime.Zero;
 
     public RunwaySimulation(Airfield airfield, RunwayTimings timings, Action<RunwayMovement> onAssigned)
+        : this(airfield, timings, onAssigned, new EventScheduler())
     {
+    }
+
+    public RunwaySimulation(
+        Airfield airfield,
+        RunwayTimings timings,
+        Action<RunwayMovement> onAssigned,
+        EventScheduler scheduler)
+    {
+        _scheduler = scheduler;
         _timings = timings;
         _onAssigned = onAssigned;
         _lanes = [.. airfield.Runways.OrderBy(runway => runway.Id.Value).Select(runway => new RunwayLane(runway.Id))];
@@ -42,6 +53,21 @@ public sealed class RunwaySimulation
     {
         _scheduler.RunDueEvents(now);
         _clock = Later(_clock, now);
+    }
+
+    public bool Withdraw(FlightId flight, MovementKind kind, SimulationTime now)
+    {
+        var waiting = _waiting.Find(request => request.Flight == flight && request.Kind == kind);
+
+        if (waiting is null)
+        {
+            return false;
+        }
+
+        _waiting.Remove(waiting);
+        _clock = Later(_clock, now);
+        EnsureDispatchAt(now);
+        return true;
     }
 
     private void Receive(MovementRequest request)
