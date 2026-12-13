@@ -1,8 +1,9 @@
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Runways;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Tests;
 
 internal sealed class TimelineBuilder
 {
@@ -32,15 +33,15 @@ internal sealed class TimelineBuilder
             ? flight
             : throw new ArgumentException($"Flight {outcome.Flight.Value} is not in the schedule.", nameof(outcome));
 
-    private List<ReplayStage> DivertedStages(FlightOutcome outcome)
+    private List<FlightStage> DivertedStages(FlightOutcome outcome)
     {
         var plannedStand = _routes.Gates[outcome.PlannedGate].StandNode;
         var divertedAt = Required(outcome.DivertedAt, outcome);
 
-        return [new ReplayStage(Placement.Airborne, outcome.ArrivalRequested, divertedAt, _routes.NearestThreshold(plannedStand))];
+        return [new FlightStage(Placement.Airborne, outcome.ArrivalRequested, divertedAt, _routes.NearestThreshold(plannedStand))];
     }
 
-    private List<ReplayStage> DepartedStages(FlightOutcome outcome)
+    private List<FlightStage> DepartedStages(FlightOutcome outcome)
     {
         var arrival = MovementOf(outcome, MovementKind.Arrival);
         var departure = MovementOf(outcome, MovementKind.Departure);

@@ -5,9 +5,9 @@ using SushiAirportManager.Core.Flights;
 
 namespace SushiAirportManager.Game.Editing;
 
-public partial class FlightRow : VBoxContainer
+public partial class SlotRow : VBoxContainer
 {
-    private const float IdWidth = 34;
+    private const float IdWidth = 40;
     private const int MaxAirline = 9;
     private const float AirlineWidth = 72;
     private const float TimeWidth = 72;
@@ -16,7 +16,7 @@ public partial class FlightRow : VBoxContainer
     private static readonly Color _warning = new(0.95f, 0.45f, 0.45f);
     private static readonly AircraftSizeClass[] _sizes = Enum.GetValues<AircraftSizeClass>();
 
-    private FlightDraft _initial = null!;
+    private SlotDraft _initial = null!;
     private IReadOnlyList<Gate> _gates = [];
     private SpinBox _airline = null!;
     private OptionButton _size = null!;
@@ -28,11 +28,11 @@ public partial class FlightRow : VBoxContainer
 
     public event Action? Changed;
 
-    public event Action<FlightRow>? RemoveRequested;
+    public event Action<SlotRow>? RemoveRequested;
 
-    public FlightId Id { get; private set; }
+    public SlotId Id { get; private set; }
 
-    public FlightDraft Draft => new(
+    public SlotDraft Draft => new(
         Id,
         new AirlineId((int)_airline.Value),
         _sizes[_size.Selected],
@@ -40,7 +40,7 @@ public partial class FlightRow : VBoxContainer
         _arrival.Text,
         _departure.Text);
 
-    public void Initialize(FlightDraft draft, IReadOnlyList<Gate> gates)
+    public void Initialize(SlotDraft draft, IReadOnlyList<Gate> gates)
     {
         _initial = draft;
         _gates = gates;

@@ -1,8 +1,8 @@
 using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
-using SushiAirportManager.Core.Replay;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
@@ -84,17 +84,6 @@ public sealed class DayReplayTests
         Assert.Equal(SimulationTime.Zero, replay.Start);
         Assert.Equal(SimulationTime.Zero, replay.End);
         Assert.Empty(replay.At(SimulationTime.Zero).Markers);
-    }
-
-    [Fact]
-    public void The_replay_gives_a_clock_spanning_the_day()
-    {
-        var (_, replay) = OnTimeVisit();
-
-        var clock = replay.NewClock();
-
-        Assert.Equal(replay.Start, clock.Now);
-        Assert.Equal(replay.End, clock.End);
     }
 
     [Fact]
@@ -354,15 +343,17 @@ public sealed class DayReplayTests
     }
 
     [Fact]
-    public void Playing_a_day_gives_its_replay()
+    public void A_finished_day_replays_from_its_first_arrival_to_after_its_last_takeoff()
     {
         var schedule = SampleSchedules.Prototype();
+        var day = new DaySimulation(schedule, DayRules.Calm, seed: 1);
+        day.RunToEnd();
 
-        var result = Day.Play(schedule, DayRules.Calm, ScoringRules.Default, seed: 1);
+        var replay = DayReplay.From(schedule, day.Outcomes, day.RunwayMovements);
 
-        Assert.Equal(result.Outcomes.Min(outcome => outcome.ArrivalRequested), result.Replay.Start);
-        Assert.True(result.Replay.End >= result.Outcomes.Max(outcome => outcome.Takeoff));
-        Assert.Empty(result.Replay.At(result.Replay.End).Markers);
+        Assert.Equal(day.Outcomes.Min(outcome => outcome.ArrivalRequested), replay.Start);
+        Assert.True(replay.End >= day.Outcomes.Max(outcome => outcome.Takeoff));
+        Assert.Empty(replay.At(replay.End).Markers);
     }
 
     [Theory]

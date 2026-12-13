@@ -1,8 +1,8 @@
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
 public sealed record QueueCounts(int Airborne, int WaitingForGate, int QueuedForTakeoff, int AtGates)
 {
-    internal static QueueCounts Of(IReadOnlyList<FlightMarker> markers)
+    public static QueueCounts Of(IReadOnlyList<FlightMarker> markers)
     {
         var airborne = 0;
         var waitingForGate = 0;

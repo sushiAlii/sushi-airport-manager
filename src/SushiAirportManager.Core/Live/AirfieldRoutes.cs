@@ -1,8 +1,8 @@
 using SushiAirportManager.Core.Airfields;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
-internal sealed class AirfieldRoutes
+public sealed class AirfieldRoutes
 {
     private readonly Airfield _airfield;
 

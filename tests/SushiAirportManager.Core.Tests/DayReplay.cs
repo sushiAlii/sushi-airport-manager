@@ -1,10 +1,11 @@
 using SushiAirportManager.Core.Airfields;
 using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Tests;
 
 public sealed class DayReplay
 {
@@ -30,8 +31,6 @@ public sealed class DayReplay
 
         return new DayReplay([.. outcomes.Select(builder.Build)]);
     }
-
-    public ReplayClock NewClock() => new(Start, End);
 
     public LiveSnapshot At(SimulationTime time)
     {
@@ -102,5 +101,5 @@ public sealed class DayReplay
         first.Stage.Until < second.Stage.Until
         || (first.Stage.Until == second.Stage.Until && first.Outcome.Flight.Value < second.Outcome.Flight.Value);
 
-    private sealed record ActiveFlight(Flight Flight, FlightOutcome Outcome, ReplayStage Stage);
+    private sealed record ActiveFlight(Flight Flight, FlightOutcome Outcome, FlightStage Stage);
 }

@@ -1,9 +1,9 @@
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Time;
 
-namespace SushiAirportManager.Core.Replay;
+namespace SushiAirportManager.Core.Live;
 
-internal static class FlightLateness
+public static class FlightLateness
 {
     public static SimulationTime At(FlightOutcome outcome, SimulationTime time)
     {
