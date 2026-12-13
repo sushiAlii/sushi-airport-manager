@@ -71,6 +71,11 @@ public sealed class DaySimulation
     public WaitingOrder Waiting() =>
         new(_runway.WaitingFor(MovementKind.Arrival), _runway.WaitingFor(MovementKind.Departure), _board.HoldOrder);
 
+    public Flight FlightOf(FlightId flight) =>
+        _progress.TryGetValue(flight, out var progress)
+            ? progress.Flight
+            : throw new ArgumentException($"Flight {flight.Value} is not in the simulation.", nameof(flight));
+
     public FlightOutcome OutcomeOf(FlightId flight) =>
         _progress.TryGetValue(flight, out var progress)
             ? progress.ToOutcome()

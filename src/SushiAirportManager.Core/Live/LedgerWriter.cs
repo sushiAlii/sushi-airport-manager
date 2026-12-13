@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Scoring;
 
@@ -5,14 +6,14 @@ namespace SushiAirportManager.Core.Live;
 
 internal static class LedgerWriter
 {
-    public static LedgerEntry? EntryFor(FlightMilestone milestone, FlightOutcome outcome, ScoringRules rules) =>
+    public static LedgerEntry? EntryFor(FlightMilestone milestone, Flight flight, FlightOutcome outcome, ScoringRules rules) =>
         milestone.Kind switch
         {
-            MilestoneKind.Landed => new FlightLanded(milestone.Flight, milestone.At),
+            MilestoneKind.Landed => new FlightLanded(milestone.Flight, milestone.At, flight.Size),
             MilestoneKind.InBlock => LateArrival(milestone, outcome, rules),
             MilestoneKind.OffBlock => LateDeparture(milestone, outcome, rules),
-            MilestoneKind.TookOff => new FlightDeparted(milestone.Flight, milestone.At),
-            MilestoneKind.Diverted => new FlightDiverted(milestone.Flight, milestone.At, outcome.Delays),
+            MilestoneKind.TookOff => new FlightDeparted(milestone.Flight, milestone.At, flight.Size),
+            MilestoneKind.Diverted => new FlightDiverted(milestone.Flight, milestone.At, flight.Size, outcome.Delays),
             _ => throw new ArgumentOutOfRangeException(nameof(milestone), milestone, "Unknown milestone."),
         };
 

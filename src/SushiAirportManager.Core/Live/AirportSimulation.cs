@@ -155,7 +155,11 @@ public sealed class AirportSimulation
         while (_milestonesSeen < milestones.Count)
         {
             var milestone = milestones[_milestonesSeen++];
-            var entry = LedgerWriter.EntryFor(milestone, _engine.OutcomeOf(milestone.Flight), _scoring);
+            var entry = LedgerWriter.EntryFor(
+                milestone,
+                _engine.FlightOf(milestone.Flight),
+                _engine.OutcomeOf(milestone.Flight),
+                _scoring);
 
             if (entry is not null)
             {

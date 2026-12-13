@@ -10,6 +10,19 @@ internal static class TestSchedules
 {
     private static readonly AircraftSizeClass[] _allClasses = Enum.GetValues<AircraftSizeClass>();
 
+    public static Schedule Burst(int flightCount)
+    {
+        var flights = Enumerable.Range(1, flightCount).Select(number => new Flight(
+            new FlightId(number),
+            new AirlineId(1),
+            AircraftSizeClass.Medium,
+            new GateId(number),
+            SimulationTime.FromSeconds(6 * 3_600),
+            SimulationTime.FromSeconds((6 * 3_600) + (45 * 60))));
+
+        return Schedule.Create(flights, TestAirfields.ManyGates(flightCount)).Value;
+    }
+
     public static Schedule Busy(ulong seed, int flightCount, int airlines = 1)
     {
         var random = new SeededRandom(seed);
