@@ -8,7 +8,7 @@
 - The simulation only sees dated flights: one specific arrival and departure on one specific day. A recurring daily timetable is just the first generator of them, so weekly patterns, seasons, one-off flights and airline-driven slots can be added without touching the simulation.
 - The player's edits are commands applied at tick boundaries, allowed while paused, and they only affect the future.
 - Money and reputation accrue as events happen (a ledger), not at the end of a day.
-- Current state: until issues #39 to #43 land, the code still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Check `gh issue list --milestone "0 - Prototype"` for what is next.
+- Current state: until issues #41 to #43 land, the code still plays one whole day at a time (`Day.Play`, `DayReplay`, the Run day button, `Campaign.PlayDay`). That is a stopgap to be replaced, so do not build new features on it. Check `gh issue list --milestone "0 - Prototype"` for what is next.
 
 ## Layout
 
@@ -38,7 +38,7 @@ Namespaces follow folders. Plural folder and namespace names when a type shares 
 - Exhaustive `switch` over record hierarchies. CS8509 is an error.
 - Warnings are errors in Core and tests. Meziantou analyzers are on. Fix the code, and only change `.editorconfig` for rules that are genuinely wrong for this project.
 - Determinism: all randomness goes through `SeededRandom`, all time through `SimulationTime` and `FixedStepClock`.
-- New simulation code must be saveable: scheduled work is an event record (type, owner id, due time, sequence number), never a lambda; each flight has its own keyed random stream; time and money are integers; never enumerate a `Dictionary` in simulation logic; ties are ordered by (time, priority, sequence). `DaySimulation` still uses lambdas until #39 replaces them.
+- New simulation code must be saveable: scheduled work is an event record (type, owner id, due time, sequence number), never a lambda; each flight has its own keyed random stream; time and money are integers; never enumerate a `Dictionary` in simulation logic; ties are ordered by (time, priority, sequence). Events are sealed records deriving from `SimulationEvent`, scheduled on `EventScheduler`, which returns an `EventId` for `Cancel`. A new event type is handled in one dispatcher switch (`DaySimulation.Dispatch`, `RunwaySimulation.Handle`), and a test fails if an event holds anything but plain data.
 
 ## Godot rules
 
