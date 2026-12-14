@@ -1,0 +1,137 @@
+using SushiAirportManager.Core.Common;
+using SushiAirportManager.Core.Flights;
+using SushiAirportManager.Core.Time;
+
+namespace SushiAirportManager.Core.Finance;
+
+public sealed class Treasury
+{
+    private readonly FinanceRules _rules;
+    private readonly List<Transaction> _transactions = [];
+    private readonly List<Loan> _loans = [];
+
+    public Treasury(FinanceRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        _rules = rules;
+        Balance = rules.StartingFunds;
+    }
+
+    public Money Balance { get; private set; }
+
+    public IReadOnlyList<Transaction> Transactions => _transactions;
+
+    public IReadOnlyList<Loan> Loans => _loans;
+
+    public int DeficitDays { get; private set; }
+
+    public bool RescueUsed { get; private set; }
+
+    public bool IsBankrupt { get; private set; }
+
+    public void Earn(TransactionKind kind, Money amount, SimulationTime at, FlightId? flight = null)
+    {
+        RequireKind(kind, credit: true);
+        RequireNotNegative(amount);
+
+        Record(new Transaction(at, kind, amount, flight));
+    }
+
+    public void Spend(TransactionKind kind, Money amount, SimulationTime at, FlightId? flight = null)
+    {
+        RequireKind(kind, credit: false);
+        RequireNotNegative(amount);
+
+        Record(new Transaction(at, kind, amount.Negated(), flight));
+    }
+
+    public Result<Loan, LoanIssue> TakeLoan(LoanTier tier, SimulationTime at)
+    {
+        if (IssueWith(tier) is { } issue)
+        {
+            return Result<Loan, LoanIssue>.Failure(issue);
+        }
+
+        var offer = _rules.OfferFor(tier);
+        var loan = new Loan(tier, offer.TotalRepayment, offer.Days);
+
+        Record(new Transaction(at, TransactionKind.LoanReceived, offer.Principal, null));
+        _loans.Add(loan);
+        _loans.Sort(static (first, second) => first.Tier.CompareTo(second.Tier));
+
+        if (tier == LoanTier.Emergency)
+        {
+            RescueUsed = true;
+            DeficitDays = 0;
+        }
+
+        return Result<Loan, LoanIssue>.Success(loan);
+    }
+
+    public void SettleDay(SimulationTime at)
+    {
+        PayInstalments(at);
+
+        DeficitDays = Balance < Money.Zero ? DeficitDays + 1 : 0;
+
+        if (DeficitDays >= _rules.GraceDays)
+        {
+            IsBankrupt = true;
+        }
+    }
+
+    private static void RequireKind(TransactionKind kind, bool credit)
+    {
+        if (TransactionKinds.IsCredit(kind) != credit)
+        {
+            throw new ArgumentException(
+                credit ? "Only an income kind can be earned." : "Only a cost kind can be spent.",
+                nameof(kind));
+        }
+    }
+
+    private static void RequireNotNegative(Money amount) =>
+        ArgumentOutOfRangeException.ThrowIfLessThan(amount.Cents, 0, nameof(amount));
+
+    private LoanIssue? IssueWith(LoanTier tier)
+    {
+        if (IsBankrupt)
+        {
+            return new AirportBankrupt();
+        }
+
+        if (tier == LoanTier.Emergency && (RescueUsed || Balance >= Money.Zero))
+        {
+            return new RescueNotAvailable();
+        }
+
+        return _loans.Exists(loan => loan.Tier == tier) ? new LoanAlreadyActive(tier) : null;
+    }
+
+    private void PayInstalments(SimulationTime at)
+    {
+        var running = new List<Loan>(_loans.Count);
+
+        foreach (var loan in _loans)
+        {
+            Record(new Transaction(at, TransactionKind.LoanInstalment, loan.NextInstalment.Negated(), null));
+
+            var after = loan.AfterInstalment();
+
+            if (!after.IsRepaid)
+            {
+                running.Add(after);
+            }
+        }
+
+        _loans.Clear();
+        _loans.AddRange(running);
+    }
+
+    private void Record(Transaction transaction)
+    {
+        Balance = Balance.Plus(transaction.Amount);
+        _transactions.Add(transaction);
+    }
+}
