@@ -2,6 +2,7 @@ using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Reputation;
 using SushiAirportManager.Core.Runways;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
@@ -20,6 +21,7 @@ public sealed class AirportSimulation
     private readonly ScoringRules _scoring;
     private readonly FinanceRules _finance;
     private readonly Treasury _treasury;
+    private readonly ReputationBook _reputation;
     private readonly LiveViewBuilder _viewBuilder;
     private int _milestonesSeen;
     private Timetable _timetable;
@@ -43,6 +45,7 @@ public sealed class AirportSimulation
         _scoring = scoring;
         _finance = finance;
         _treasury = new Treasury(finance);
+        _reputation = new ReputationBook(finance.Reputation);
         _viewBuilder = new LiveViewBuilder(timetable.Airfield);
         _timetable = timetable;
         _engine = new DaySimulation(Schedule.Create([], timetable.Airfield).Value, rules, seed);
@@ -72,6 +75,10 @@ public sealed class AirportSimulation
     public IReadOnlyList<Transaction> Transactions => _treasury.Transactions;
 
     public CashPosition Cash() => _treasury.Position();
+
+    public IReadOnlyList<ReputationChange> ReputationChanges => _reputation.Changes;
+
+    public ReputationPosition Reputation() => _reputation.Position();
 
     public LiveSnapshot View() => _viewBuilder.Build(_time, _engine.LiveFlights(), _engine.Waiting());
 
@@ -217,11 +224,11 @@ public sealed class AirportSimulation
         switch (entry)
         {
             case FlightLanded landed:
-                _treasury.Earn(TransactionKind.LandingFee, _scoring.Fees.LandingFeeFor(landed.Size), landed.At, landed.Flight);
+                _treasury.Earn(TransactionKind.LandingFee, _reputation.Adjust(_scoring.Fees.LandingFeeFor(landed.Size)), landed.At, landed.Flight);
                 _treasury.Spend(TransactionKind.MovementCost, _finance.Costs.PerMovementFor(landed.Size), landed.At, landed.Flight);
                 break;
             case FlightDeparted departed:
-                _treasury.Earn(TransactionKind.PassengerFees, _scoring.Fees.PassengerRevenueFor(departed.Size), departed.At, departed.Flight);
+                _treasury.Earn(TransactionKind.PassengerFees, _reputation.Adjust(_scoring.Fees.PassengerRevenueFor(departed.Size)), departed.At, departed.Flight);
                 _treasury.Spend(TransactionKind.MovementCost, _finance.Costs.PerMovementFor(departed.Size), departed.At, departed.Flight);
                 break;
             default:
@@ -236,16 +243,18 @@ public sealed class AirportSimulation
         while (_milestonesSeen < milestones.Count)
         {
             var milestone = milestones[_milestonesSeen++];
-            var entry = LedgerWriter.EntryFor(
-                milestone,
-                _engine.FlightOf(milestone.Flight),
-                _engine.OutcomeOf(milestone.Flight),
-                _scoring);
+            var outcome = _engine.OutcomeOf(milestone.Flight);
+            var entry = LedgerWriter.EntryFor(milestone, _engine.FlightOf(milestone.Flight), outcome, _scoring);
 
             if (entry is not null)
             {
                 _ledger.Add(entry);
                 Book(entry);
+            }
+
+            if (ReputationEvents.For(milestone, outcome, _scoring) is { } reason)
+            {
+                _reputation.Record(reason, milestone.Flight, milestone.At);
             }
         }
     }

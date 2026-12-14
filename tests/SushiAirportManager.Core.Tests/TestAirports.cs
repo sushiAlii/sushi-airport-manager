@@ -12,7 +12,11 @@ internal static class TestAirports
 {
     public const ulong Seed = 5;
 
-    public static FinanceRules Sandbox { get; } = FinanceRules.NewCeo with { StartingFunds = Money.FromUnits(1_000_000_000) };
+    public static FinanceRules Sandbox { get; } = FinanceRules.NewCeo with
+    {
+        StartingFunds = Money.FromUnits(1_000_000_000),
+        Reputation = FinanceRules.NewCeo.Reputation with { FeeCutBasisPoints = 0, FeeBonusBasisPoints = 0 },
+    };
 
     public static AirportSimulation Rush(bool calm = true, SimulationTime? startAt = null, FinanceRules? finance = null) =>
         new(
