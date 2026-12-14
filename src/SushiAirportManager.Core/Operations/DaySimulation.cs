@@ -10,7 +10,6 @@ public sealed class DaySimulation
 {
     private static readonly Comparer<FlightId> _byId = Comparer<FlightId>.Create((left, right) => left.Value.CompareTo(right.Value));
 
-    private readonly Airfield _airfield;
     private readonly DayRules _rules;
     private readonly Func<Flight, FlightLuck> _luckOf;
     private readonly EventScheduler _scheduler;
@@ -21,6 +20,7 @@ public sealed class DaySimulation
     private readonly Dictionary<RunwayId, Runway> _runways;
     private readonly GateBoard _board;
     private readonly List<FlightMilestone> _milestones = [];
+    private Airfield _airfield;
     private SimulationTime _now = SimulationTime.Zero;
 
     public DaySimulation(Schedule schedule, DayRules rules, ulong seed)
@@ -127,6 +127,23 @@ public sealed class DaySimulation
         _progress.Add(flight.Id, progress);
         _outcomeOrder.Insert(~_outcomeOrder.BinarySearch(flight.Id, _byId), flight.Id);
         ScheduleApproach(progress, approachAt);
+    }
+
+    public void GrowTo(Airfield grown)
+    {
+        ArgumentNullException.ThrowIfNull(grown);
+        RequireGrowthOnly(grown);
+
+        var added = grown.Gates.Skip(_airfield.Gates.Count).ToList();
+
+        _airfield = grown;
+
+        foreach (var gate in added)
+        {
+            _gates.Add(gate.Id, gate);
+            _board.Add(gate);
+            OfferToHolder(gate);
+        }
     }
 
     public bool RemoveScheduled(FlightId flight)
@@ -295,6 +312,28 @@ public sealed class DaySimulation
         _board.OccupyUntil(gate, progress.Flight.Id, releasedAt);
         _scheduler.Schedule(offBlockAt, new PushbackDue(progress.Flight.Id));
         _scheduler.Schedule(releasedAt, new GateReleased(gate, progress.Flight.Id));
+    }
+
+    private void RequireGrowthOnly(Airfield grown)
+    {
+        var keepsEverything = grown.Runways.SequenceEqual(_airfield.Runways)
+            && grown.Nodes.Take(_airfield.Nodes.Count).SequenceEqual(_airfield.Nodes)
+            && grown.Gates.Take(_airfield.Gates.Count).SequenceEqual(_airfield.Gates)
+            && grown.Taxiways.Take(_airfield.Taxiways.Count).SequenceEqual(_airfield.Taxiways);
+
+        if (!keepsEverything)
+        {
+            throw new ArgumentException("An airfield can only grow: its runways, nodes, gates and taxiways must all stay.", nameof(grown));
+        }
+    }
+
+    private void OfferToHolder(Gate gate)
+    {
+        if (_board.TakeHolderFor(gate) is { } holder)
+        {
+            holder.GateWait = _now.Minus(holder.HoldStartedAt!.Value);
+            TaxiToGate(holder, gate, _now);
+        }
     }
 
     private void ReleaseGate(GateId gateId, FlightId leaving, SimulationTime time)

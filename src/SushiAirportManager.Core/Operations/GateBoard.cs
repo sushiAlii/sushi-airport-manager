@@ -10,6 +10,12 @@ internal sealed class GateBoard(IEnumerable<Gate> gates)
     private readonly Dictionary<GateId, Occupancy> _occupancies = [];
     private readonly List<FlightProgress> _holders = [];
 
+    public void Add(Gate gate)
+    {
+        _gates.Add(gate);
+        _gates.Sort(static (left, right) => left.Id.Value.CompareTo(right.Id.Value));
+    }
+
     public Gate? ChooseFor(Flight flight, SimulationTime time) =>
         _gates.FirstOrDefault(gate => gate.Id == flight.Gate && IsFree(gate, time))
         ?? _gates

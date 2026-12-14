@@ -29,6 +29,13 @@ public sealed class Timetable
     public Result<Timetable, IReadOnlyList<TimetableIssue>> WithSlot(TimetableSlot slot) =>
         Create([.. Slots.Where(existing => existing.Id != slot.Id), slot], Airfield);
 
+    public Result<Timetable, IReadOnlyList<TimetableIssue>> WithAirfield(Airfield airfield)
+    {
+        ArgumentNullException.ThrowIfNull(airfield);
+
+        return Create(Slots, airfield);
+    }
+
     public Timetable WithoutSlot(SlotId id) =>
         new(Slots.Where(existing => existing.Id != id), Airfield);
 
