@@ -103,8 +103,8 @@ public sealed class AirportReputationTests
     {
         var airport = Run(TestAirports.TimetableOf(TestSchedules.Burst(BurstFlights)), _steady, seed: 1);
 
-        var landed = airport.Ledger.OfType<FlightLanded>().Count();
-        var departed = airport.Ledger.OfType<FlightDeparted>().Count();
+        var inBlock = airport.Milestones.Count(milestone => milestone.Kind == MilestoneKind.InBlock);
+        var offBlock = airport.Milestones.Count(milestone => milestone.Kind == MilestoneKind.OffBlock);
         var arrivedLate = airport.Ledger.OfType<ArrivedLate>().Count();
         var departedLate = airport.Ledger.OfType<DepartedLate>().Count();
         var diverted = airport.Ledger.OfType<FlightDiverted>().Count();
@@ -113,8 +113,19 @@ public sealed class AirportReputationTests
         Assert.Equal(diverted, Count(airport, ReputationReason.Diverted));
         Assert.Equal(arrivedLate, Count(airport, ReputationReason.ArrivedLate));
         Assert.Equal(departedLate, Count(airport, ReputationReason.DepartedLate));
-        Assert.Equal(landed - arrivedLate, Count(airport, ReputationReason.ArrivedOnTime));
-        Assert.Equal(departed - departedLate, Count(airport, ReputationReason.DepartedOnTime));
+        Assert.Equal(inBlock - arrivedLate, Count(airport, ReputationReason.ArrivedOnTime));
+        Assert.Equal(offBlock - departedLate, Count(airport, ReputationReason.DepartedOnTime));
+    }
+
+    [Fact]
+    public void The_changes_of_a_busy_day_are_in_time_order()
+    {
+        var airport = Run(TestAirports.TimetableOf(TestSchedules.Burst(BurstFlights)), ReputationRules.Default, seed: 1);
+
+        Assert.True(airport.ReputationChanges.Count > 1);
+        Assert.Equal(
+            airport.ReputationChanges.Select(change => change.At).Order().ToList(),
+            airport.ReputationChanges.Select(change => change.At).ToList());
     }
 
     [Fact]

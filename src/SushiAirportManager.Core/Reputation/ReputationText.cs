@@ -11,9 +11,10 @@ public static class ReputationText
     {
         ArgumentNullException.ThrowIfNull(position);
 
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"Reputation: {(position.Score / HundredthsPerPoint).ToString("0.0", CultureInfo.InvariantCulture)} / {ReputationRules.Max / 100}");
+        var score = (position.Score / HundredthsPerPoint).ToString("0.0", CultureInfo.InvariantCulture);
+        var best = (ReputationRules.Max / HundredthsPerPoint).ToString("0", CultureInfo.InvariantCulture);
+
+        return $"Reputation: {score} / {best}";
     }
 
     public static string FeeLine(ReputationPosition position)
