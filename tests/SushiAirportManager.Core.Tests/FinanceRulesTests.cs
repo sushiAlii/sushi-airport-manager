@@ -98,6 +98,14 @@ public sealed class FinanceRulesTests
     }
 
     [Fact]
+    public void An_offer_must_last_at_least_a_day_and_pay_out_something()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LoanOffer(LoanTier.Small, Money.FromUnits(1), 300, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LoanOffer(LoanTier.Small, Money.Zero, 300, 10));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LoanOffer(LoanTier.Small, Money.FromUnits(1), -1, 10));
+    }
+
+    [Fact]
     public void Running_costs_are_the_runway_plus_every_taxiway_edge_plus_every_gate_by_size()
     {
         var airfield = SampleAirfields.Prototype();
