@@ -39,6 +39,12 @@ public sealed class CashTextTests
     }
 
     [Fact]
+    public void The_flow_lines_always_match_the_published_count()
+    {
+        Assert.Equal(CashText.FlowLineCount, CashText.FlowLines(default).Count);
+    }
+
+    [Fact]
     public void A_losing_day_shows_a_negative_net_and_a_quiet_one_shows_zeros()
     {
         var losing = new CashFlowSummary(Money.FromUnits(100), Money.FromUnits(500), Money.Zero);

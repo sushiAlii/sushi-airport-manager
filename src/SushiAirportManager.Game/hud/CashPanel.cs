@@ -6,10 +6,9 @@ namespace SushiAirportManager.Game.Hud;
 
 public partial class CashPanel : HBoxContainer
 {
-    private const float CashColumnWidth = 340;
-    private const float LoanColumnWidth = 520;
-    private const float ColumnGap = 24;
-    private const int FlowLineCount = 4;
+    private const float CashColumnWidth = 300;
+    private const float LoanColumnWidth = 500;
+    private const float ColumnGap = 20;
 
     private static readonly Color _warningColour = new(1f, 0.45f, 0.35f);
 
@@ -36,7 +35,7 @@ public partial class CashPanel : HBoxContainer
         AddChild(cash);
         _balance = AddLabel(cash);
 
-        for (var line = 0; line < FlowLineCount; line++)
+        for (var line = 0; line < CashText.FlowLineCount; line++)
         {
             _flow.Add(AddLabel(cash));
         }

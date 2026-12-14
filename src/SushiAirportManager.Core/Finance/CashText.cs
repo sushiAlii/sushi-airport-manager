@@ -6,6 +6,8 @@ public static class CashText
 {
     public const string BankruptBanner = "BANKRUPT: the airport ran out of money.";
 
+    public const int FlowLineCount = 4;
+
     public static string BalanceLine(CashPosition position)
     {
         ArgumentNullException.ThrowIfNull(position);
