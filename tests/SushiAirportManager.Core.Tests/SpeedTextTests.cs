@@ -37,6 +37,23 @@ public sealed class SpeedTextTests
         Assert.Equal("4x (running at 2.7x)", SpeedText.Describe(GameSpeed.Fastest, Dropped(2.66)));
     }
 
+    [Theory]
+    [InlineData(GameSpeed.Paused)]
+    [InlineData(GameSpeed.Normal)]
+    [InlineData(GameSpeed.Fast)]
+    [InlineData(GameSpeed.Fastest)]
+    public void A_bankrupt_airport_says_stopped_whatever_the_chosen_speed(GameSpeed speed)
+    {
+        Assert.Equal("stopped (bankrupt)", SpeedText.Describe(speed, Kept(0), isBankrupt: true));
+    }
+
+    [Fact]
+    public void A_solvent_airport_reads_the_same_with_the_flag_spelled_out()
+    {
+        Assert.Equal(SpeedText.Describe(GameSpeed.Fast, Kept(2)), SpeedText.Describe(GameSpeed.Fast, Kept(2), isBankrupt: false));
+        Assert.Equal("paused", SpeedText.Describe(GameSpeed.Paused, Kept(0), isBankrupt: false));
+    }
+
     [Fact]
     public void An_unknown_speed_is_refused()
     {
