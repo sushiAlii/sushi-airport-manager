@@ -112,6 +112,20 @@ public sealed class CashFlowTests
     }
 
     [Fact]
+    public void Every_transaction_kind_is_accounted_for_so_a_new_kind_cannot_slip_through()
+    {
+        var log = Enum.GetValues<TransactionKind>()
+            .Select(kind => new Transaction(Hours(1), kind, TransactionKinds.IsCredit(kind) ? Money.FromUnits(10) : Money.FromUnits(-10), null))
+            .ToList();
+
+        var summary = CashFlow.Over(log, Hours(2), _day);
+
+        Assert.Equal(Money.FromUnits(20), summary.Income);
+        Assert.Equal(Money.FromUnits(20), summary.Costs);
+        Assert.Equal(Money.FromUnits(10), summary.LoanPayments);
+    }
+
+    [Fact]
     public void A_treasury_log_sums_to_the_balance_change_apart_from_loan_principal()
     {
         var treasury = new Treasury(FinanceRules.NewCeo);

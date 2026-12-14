@@ -60,6 +60,7 @@ public sealed class CashTextTests
         Assert.Equal("The Medium loan is already active.", LoanIssueText.Describe(new LoanAlreadyActive(LoanTier.Medium)));
         Assert.Equal("The rescue loan is only for an airport below zero, and only once.", LoanIssueText.Describe(new RescueNotAvailable()));
         Assert.Equal("The airport is bankrupt.", LoanIssueText.Describe(new AirportBankrupt()));
+        Assert.Equal("The Large loan is not offered.", LoanIssueText.Describe(new LoanNotOffered(LoanTier.Large)));
     }
 
     [Fact]

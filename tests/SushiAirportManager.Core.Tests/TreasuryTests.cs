@@ -376,11 +376,29 @@ public sealed class TreasuryTests
     }
 
     [Fact]
-    public void A_menu_that_leaves_out_a_tier_is_fine()
+    public void A_menu_that_leaves_out_a_tier_is_fine_and_refuses_that_tier_without_throwing()
     {
         var treasury = new Treasury(_rules with { Menu = [_rules.Menu[0]] });
 
         Assert.True(treasury.TakeLoan(LoanTier.Small, Hour(1)).IsSuccess);
+        Assert.Equal(new LoanNotOffered(LoanTier.Medium), treasury.CanTake(LoanTier.Medium));
+
+        var refused = treasury.TakeLoan(LoanTier.Medium, Hour(1));
+
+        Assert.False(refused.IsSuccess);
+        Assert.Equal(new LoanNotOffered(LoanTier.Medium), refused.Error);
+        Assert.Single(treasury.Loans);
+    }
+
+    [Fact]
+    public void The_rules_say_which_tiers_they_offer()
+    {
+        var onlySmall = _rules with { Menu = [_rules.Menu[0]] };
+
+        Assert.True(onlySmall.Offers(LoanTier.Small));
+        Assert.False(onlySmall.Offers(LoanTier.Medium));
+        Assert.False(onlySmall.Offers(LoanTier.Large));
+        Assert.True(onlySmall.Offers(LoanTier.Emergency));
     }
 
     [Fact]

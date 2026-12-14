@@ -25,6 +25,8 @@ public sealed record FinanceRules(
 
     public static FinanceRules FunctioningAirportHeir { get; } = Starting(Money.FromUnits(3_000_000));
 
+    public bool Offers(LoanTier tier) => tier == LoanTier.Emergency || Menu.Any(offer => offer.Tier == tier);
+
     public LoanOffer OfferFor(LoanTier tier) =>
         tier == LoanTier.Emergency
             ? Rescue

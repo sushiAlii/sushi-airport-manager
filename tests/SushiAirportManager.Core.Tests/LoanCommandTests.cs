@@ -118,6 +118,19 @@ public sealed class LoanCommandTests
     }
 
     [Fact]
+    public void A_tier_the_rules_do_not_offer_is_refused_without_stopping_the_game()
+    {
+        var airport = Empty(_rules with { Menu = [_rules.Menu[0]] });
+
+        var refused = airport.Submit(new TakeLoan(LoanTier.Medium));
+
+        Assert.Equal(new LoanRefused(new LoanNotOffered(LoanTier.Medium)), refused.Error);
+        Assert.Empty(airport.Cash().Loans);
+
+        RunHours(airport, 1);
+    }
+
+    [Fact]
     public void Different_tiers_can_run_side_by_side()
     {
         var airport = Empty();

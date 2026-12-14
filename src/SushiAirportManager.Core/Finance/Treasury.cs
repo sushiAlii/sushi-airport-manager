@@ -54,6 +54,11 @@ public sealed class Treasury
             return new AirportBankrupt();
         }
 
+        if (!_rules.Offers(tier))
+        {
+            return new LoanNotOffered(tier);
+        }
+
         if (tier == LoanTier.Emergency && (RescueUsed || Balance >= Money.Zero))
         {
             return new RescueNotAvailable();
