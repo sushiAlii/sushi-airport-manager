@@ -13,6 +13,7 @@ public sealed class Treasury
     public Treasury(FinanceRules rules)
     {
         ArgumentNullException.ThrowIfNull(rules);
+        RequireUsable(rules);
 
         _rules = rules;
         Balance = rules.StartingFunds;
@@ -71,6 +72,11 @@ public sealed class Treasury
 
     public void SettleDay(SimulationTime at)
     {
+        if (IsBankrupt)
+        {
+            return;
+        }
+
         PayInstalments(at);
 
         DeficitDays = Balance < Money.Zero ? DeficitDays + 1 : 0;
@@ -78,6 +84,26 @@ public sealed class Treasury
         if (DeficitDays >= _rules.GraceDays)
         {
             IsBankrupt = true;
+        }
+    }
+
+    private static void RequireUsable(FinanceRules rules)
+    {
+        var menuTiers = rules.Menu.Select(offer => offer.Tier).ToList();
+
+        if (rules.GraceDays < 1)
+        {
+            throw new ArgumentException("The grace window must be at least a day.", nameof(rules));
+        }
+
+        if (rules.Rescue.Tier != LoanTier.Emergency)
+        {
+            throw new ArgumentException("The rescue offer must be an emergency loan.", nameof(rules));
+        }
+
+        if (menuTiers.Contains(LoanTier.Emergency) || menuTiers.Distinct().Count() != menuTiers.Count)
+        {
+            throw new ArgumentException("The menu holds each ordinary tier at most once and no emergency loan.", nameof(rules));
         }
     }
 

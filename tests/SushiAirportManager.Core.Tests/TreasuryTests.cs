@@ -319,6 +319,84 @@ public sealed class TreasuryTests
     }
 
     [Fact]
+    public void Settling_after_bankruptcy_changes_nothing()
+    {
+        var treasury = new Treasury(_rules);
+        treasury.TakeLoan(LoanTier.Large, Hour(1));
+        treasury.Spend(TransactionKind.RunningCost, treasury.Balance.Plus(Money.FromUnits(1)), Hour(2));
+
+        for (var day = 1; day <= _rules.GraceDays; day++)
+        {
+            treasury.SettleDay(Midnight(day));
+        }
+
+        var balance = treasury.Balance;
+        var transactions = treasury.Transactions.Count;
+        var loans = treasury.Loans.ToList();
+        var deficit = treasury.DeficitDays;
+
+        treasury.SettleDay(Midnight(_rules.GraceDays + 1));
+
+        Assert.True(treasury.IsBankrupt);
+        Assert.Equal(balance, treasury.Balance);
+        Assert.Equal(transactions, treasury.Transactions.Count);
+        Assert.Equal(loans, treasury.Loans);
+        Assert.Equal(deficit, treasury.DeficitDays);
+    }
+
+    [Fact]
+    public void A_treasury_refuses_a_grace_window_shorter_than_a_day()
+    {
+        Assert.Throws<ArgumentException>(() => new Treasury(_rules with { GraceDays = 0 }));
+        Assert.Throws<ArgumentException>(() => new Treasury(_rules with { GraceDays = -1 }));
+    }
+
+    [Fact]
+    public void A_treasury_refuses_a_menu_with_a_repeated_tier()
+    {
+        var repeated = _rules with { Menu = [_rules.Menu[0], _rules.Menu[0]] };
+
+        Assert.Throws<ArgumentException>(() => new Treasury(repeated));
+    }
+
+    [Fact]
+    public void A_treasury_refuses_an_emergency_offer_on_the_menu()
+    {
+        var withRescueOnTheMenu = _rules with { Menu = [.. _rules.Menu, _rules.Rescue] };
+
+        Assert.Throws<ArgumentException>(() => new Treasury(withRescueOnTheMenu));
+    }
+
+    [Fact]
+    public void A_treasury_refuses_a_rescue_that_is_not_an_emergency_offer()
+    {
+        var notARescue = _rules with { Rescue = _rules.Menu[0] };
+
+        Assert.Throws<ArgumentException>(() => new Treasury(notARescue));
+    }
+
+    [Fact]
+    public void A_menu_that_leaves_out_a_tier_is_fine()
+    {
+        var treasury = new Treasury(_rules with { Menu = [_rules.Menu[0]] });
+
+        Assert.True(treasury.TakeLoan(LoanTier.Small, Hour(1)).IsSuccess);
+    }
+
+    [Fact]
+    public void A_repaid_loan_has_nothing_left_to_pay()
+    {
+        var lastDay = new Loan(LoanTier.Small, Money.FromUnits(500), 1);
+
+        var repaid = lastDay.AfterInstalment();
+
+        Assert.Equal(Money.FromUnits(500), lastDay.NextInstalment);
+        Assert.True(repaid.IsRepaid);
+        Assert.Equal(Money.Zero, repaid.Remaining);
+        Assert.Equal(Money.Zero, repaid.NextInstalment);
+    }
+
+    [Fact]
     public void Two_treasuries_given_the_same_operations_end_in_the_same_state()
     {
         var first = Scripted();

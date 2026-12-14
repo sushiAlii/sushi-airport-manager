@@ -4,7 +4,7 @@ namespace SushiAirportManager.Core.Finance;
 
 public sealed record Loan(LoanTier Tier, Money Remaining, int DaysLeft)
 {
-    public Money NextInstalment => Remaining.DividedBy(DaysLeft);
+    public Money NextInstalment => IsRepaid ? Money.Zero : Remaining.DividedBy(DaysLeft);
 
     public bool IsRepaid => DaysLeft <= 0;
 

@@ -15,6 +15,13 @@ public sealed class MoneyTextTests
     public void Whole_units_get_a_dollar_sign_and_thousands_separators(long cents, string expected) =>
         Assert.Equal(expected, MoneyText.Format(new Money(cents)));
 
+    [Fact]
+    public void The_largest_and_smallest_amounts_format_without_overflowing()
+    {
+        Assert.Equal("$92,233,720,368,547,758", MoneyText.Format(new Money(long.MaxValue)));
+        Assert.Equal("-$92,233,720,368,547,758", MoneyText.Format(new Money(long.MinValue)));
+    }
+
     [Theory]
     [InlineData(149, "$1")]
     [InlineData(150, "$2")]

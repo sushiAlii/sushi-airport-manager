@@ -60,10 +60,11 @@ public sealed class MoneyTests
         Assert.Equal(new Money(-1_250), new Money(1_250).Negated());
 
     [Fact]
-    public void Dividing_rounds_down_to_whole_cents()
+    public void Dividing_drops_the_remainder_toward_zero()
     {
         Assert.Equal(new Money(3), new Money(10).DividedBy(3));
         Assert.Equal(new Money(5), new Money(10).DividedBy(2));
+        Assert.Equal(new Money(-3), new Money(-10).DividedBy(3));
     }
 
     [Fact]
@@ -78,7 +79,7 @@ public sealed class MoneyTests
     [InlineData(5_000_000, 800, 400_000)]
     [InlineData(1_001, 1_000, 100)]
     [InlineData(10_000, 0, 0)]
-    public void A_share_takes_basis_points_of_the_amount_rounded_down(long cents, int basisPoints, long expected) =>
+    public void A_share_takes_basis_points_of_the_amount_dropping_the_remainder(long cents, int basisPoints, long expected) =>
         Assert.Equal(new Money(expected), new Money(cents).Share(basisPoints));
 
     [Fact]
