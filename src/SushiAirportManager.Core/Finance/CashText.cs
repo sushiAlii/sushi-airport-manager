@@ -6,6 +6,23 @@ public static class CashText
 {
     public const string BankruptBanner = "BANKRUPT: the airport ran out of money.";
 
+    public const int FlowLineCount = 4;
+
+    public static string BalanceLine(CashPosition position)
+    {
+        ArgumentNullException.ThrowIfNull(position);
+
+        return $"Cash: {MoneyText.Format(position.Balance)}";
+    }
+
+    public static IReadOnlyList<string> FlowLines(CashFlowSummary summary) =>
+    [
+        $"Income: {MoneyText.Format(summary.Income)}",
+        $"Costs: {MoneyText.Format(summary.Costs)}",
+        $"Loan payments: {MoneyText.Format(summary.LoanPayments)}",
+        $"Net: {MoneyText.Format(summary.Net)}",
+    ];
+
     public static string DeficitWarning(CashPosition position)
     {
         ArgumentNullException.ThrowIfNull(position);
