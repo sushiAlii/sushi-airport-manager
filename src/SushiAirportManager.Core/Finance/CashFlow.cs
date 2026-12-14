@@ -13,6 +13,7 @@ public static class CashFlow
         var income = Money.Zero;
         var costs = Money.Zero;
         var loanPayments = Money.Zero;
+        var construction = Money.Zero;
 
         for (var index = transactions.Count - 1; index >= 0; index--)
         {
@@ -41,6 +42,9 @@ public static class CashFlow
                 case TransactionKind.LoanInstalment:
                     loanPayments = loanPayments.Plus(transaction.Amount.Negated());
                     break;
+                case TransactionKind.Construction:
+                    construction = construction.Plus(transaction.Amount.Negated());
+                    break;
                 case TransactionKind.LoanReceived:
                     break;
                 default:
@@ -48,6 +52,6 @@ public static class CashFlow
             }
         }
 
-        return new CashFlowSummary(income, costs, loanPayments);
+        return new CashFlowSummary(income, costs, loanPayments, construction);
     }
 }

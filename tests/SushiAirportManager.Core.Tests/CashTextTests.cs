@@ -34,7 +34,7 @@ public sealed class CashTextTests
         var summary = new CashFlowSummary(Money.FromUnits(12_000), Money.FromUnits(9_500), Money.FromUnits(1_000));
 
         Assert.Equal(
-            ["Income: $12,000", "Costs: $9,500", "Loan payments: $1,000", "Net: $1,500"],
+            ["Income: $12,000", "Costs: $9,500", "Loan payments: $1,000", "Building: $0", "Net: $1,500"],
             CashText.FlowLines(summary));
     }
 
@@ -49,9 +49,9 @@ public sealed class CashTextTests
     {
         var losing = new CashFlowSummary(Money.FromUnits(100), Money.FromUnits(500), Money.Zero);
 
-        Assert.Equal("Net: -$400", CashText.FlowLines(losing)[3]);
+        Assert.Equal("Net: -$400", CashText.FlowLines(losing)[4]);
         Assert.Equal(
-            ["Income: $0", "Costs: $0", "Loan payments: $0", "Net: $0"],
+            ["Income: $0", "Costs: $0", "Loan payments: $0", "Building: $0", "Net: $0"],
             CashText.FlowLines(new CashFlowSummary(Money.Zero, Money.Zero, Money.Zero)));
     }
 

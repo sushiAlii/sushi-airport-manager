@@ -6,7 +6,7 @@ public static class CashText
 {
     public const string BankruptBanner = "BANKRUPT: the airport ran out of money.";
 
-    public const int FlowLineCount = 4;
+    public const int FlowLineCount = 5;
 
     public static string BalanceLine(CashPosition position)
     {
@@ -20,6 +20,7 @@ public static class CashText
         $"Income: {MoneyText.Format(summary.Income)}",
         $"Costs: {MoneyText.Format(summary.Costs)}",
         $"Loan payments: {MoneyText.Format(summary.LoanPayments)}",
+        $"Building: {MoneyText.Format(summary.Construction)}",
         $"Net: {MoneyText.Format(summary.Net)}",
     ];
 
