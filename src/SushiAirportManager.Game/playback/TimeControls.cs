@@ -32,8 +32,15 @@ public partial class TimeControls : VBoxContainer
         }
     }
 
-    public void Refresh(TickBatch lastFrame) =>
-        _clockLabel.Text = $"{GameClockText.DescribeWithSeconds(_airport.Now)}   {SpeedText.Describe(_airport.Speed, lastFrame)}";
+    public void Refresh(TickBatch lastFrame, bool bankrupt)
+    {
+        _clockLabel.Text = $"{GameClockText.DescribeWithSeconds(_airport.Now)}   {SpeedText.Describe(_airport.Speed, lastFrame, bankrupt)}";
+
+        foreach (var (button, _) in _buttons)
+        {
+            button.Disabled = bankrupt;
+        }
+    }
 
     private void AddButton(HBoxContainer row, string text, GameSpeed speed)
     {

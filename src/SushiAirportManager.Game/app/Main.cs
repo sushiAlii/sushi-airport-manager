@@ -18,12 +18,17 @@ public partial class Main : Node2D
     private const float PanelLeft = 1180;
     private const float PanelTop = 16;
     private const float PanelWidth = 700;
+    private const float CashLeft = 320;
+    private const float CashTop = 16;
+    private const float BannerLeft = 300;
+    private const float BannerTop = 440;
     private const int StartHour = 5;
     private const int StartMinute = 30;
 
     private static readonly Color _background = new(0.09f, 0.10f, 0.13f);
 
     private readonly ScoringRules _scoring = ScoringRules.Default;
+    private readonly FinanceRules _finance = FinanceRules.NewCeo;
 
     private AirportSimulation _airport = null!;
     private LiveSnapshot _snapshot = null!;
@@ -34,6 +39,8 @@ public partial class Main : Node2D
     private StatsPanel _stats = null!;
     private ProblemFeedPanel _feed = null!;
     private TimetableEditor _editor = null!;
+    private CashPanel _cash = null!;
+    private BankruptBanner _banner = null!;
 
     public AirportSimulation Airport => _airport;
 
@@ -45,7 +52,7 @@ public partial class Main : Node2D
             SampleTimetables.MorningRush(),
             DayRules.Default,
             _scoring,
-            FinanceRules.NewCeo,
+            _finance,
             StartingSeed,
             SimulationTime.FromSeconds((StartHour * 3_600) + (StartMinute * 60)));
         _snapshot = _airport.View();
@@ -67,10 +74,14 @@ public partial class Main : Node2D
         _lastFrame = _airport.Advance(delta);
         _snapshot = _airport.View();
 
+        var position = _airport.Cash();
+
         _view.Display(_airport.Timetable.Airfield, _snapshot);
         _queues.Display(_snapshot.Queues);
-        _controls.Refresh(_lastFrame);
+        _controls.Refresh(_lastFrame, position.IsBankrupt);
         _stats.Display(RecentActivity.Over(_airport.Ledger, _airport.Now, SimulationDay.Length, _scoring));
+        _cash.Display(position, CashFlow.Over(_airport.Transactions, _airport.Now, SimulationDay.Length));
+        _banner.Display(position.IsBankrupt);
         _feed.Display(_airport.Ledger);
     }
 
@@ -102,6 +113,14 @@ public partial class Main : Node2D
         panel.AddChild(new HSeparator());
         panel.AddChild(_editor);
         layer.AddChild(panel);
+
+        _cash = new CashPanel { Position = new Vector2(CashLeft, CashTop) };
+        _cash.Initialize(_airport, _finance);
+        layer.AddChild(_cash);
+
+        _banner = new BankruptBanner { Position = new Vector2(BannerLeft, BannerTop) };
+        layer.AddChild(_banner);
+
         AddChild(layer);
     }
 
