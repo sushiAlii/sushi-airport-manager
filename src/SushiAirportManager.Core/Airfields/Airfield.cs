@@ -68,7 +68,7 @@ public sealed class Airfield
             null => new UnknownSite(site),
             { } found when _knownNodes.Contains(found.Node) => new SiteAlreadyBuilt(site),
             { } found when !_knownNodes.Contains(found.ConnectedTo) => new SiteNotConnected(site, found.ConnectedTo),
-            { Kind: SiteKind.Gate } when gateSize is null => new GateSizeRequired(site),
+            { Kind: SiteKind.Gate } when gateSize is not { } size || !Enum.IsDefined(size) => new GateSizeRequired(site),
             _ => null,
         };
 

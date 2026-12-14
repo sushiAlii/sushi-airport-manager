@@ -48,11 +48,15 @@ public static class BuildMenu
         ReputationPosition reputation,
         FinanceRules rules)
     {
-        var quote = BuildChecker.Quote(airfield, site.Id, size, rules).Value;
+        var quoted = BuildChecker.Quote(airfield, site.Id, size, rules);
         var refusal = RefusalFor(airfield, site, size, cash, reputation, rules);
+        var label = quoted.IsSuccess ? LabelFor(quoted.Value, size) : PlainLabel(site, size);
 
-        return new BuildOption(size, LabelFor(quote, size), refusal.Length == 0, refusal);
+        return new BuildOption(size, label, refusal.Length == 0, refusal);
     }
+
+    private static string PlainLabel(BuildSite site, AircraftSizeClass? size) =>
+        size is { } gateSize ? $"Gate {site.Name}, {gateSize}" : $"Taxiway {site.Name}";
 
     private static string RefusalFor(
         Airfield airfield,

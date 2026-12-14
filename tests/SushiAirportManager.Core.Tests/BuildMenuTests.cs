@@ -4,6 +4,7 @@ using SushiAirportManager.Core.Building;
 using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Reputation;
+using SushiAirportManager.Core.Time;
 
 namespace SushiAirportManager.Core.Tests;
 
@@ -139,6 +140,24 @@ public sealed class BuildMenuTests
             Assert.Equal(checkedResult.IsSuccess, option.option.CanBuild);
             Assert.Equal(checkedResult.IsSuccess, option.option.Reason.Length == 0);
         }
+    }
+
+    [Fact]
+    public void A_site_whose_spur_would_break_the_layout_is_listed_as_blocked_with_the_reason()
+    {
+        var broken = new BuildSite(new SiteId(1), SiteKind.Taxiway, "X", new TaxiNodeId(9), new TaxiNodeId(2), SimulationTime.Zero);
+        var draft = new AirfieldDraft(
+            [new TaxiNodeId(1), new TaxiNodeId(2)],
+            [new Runway(new RunwayId(1), "09", new TaxiNodeId(1))],
+            [new Gate(new GateId(1), "A1", new TaxiNodeId(2), AircraftSizeClass.Medium)],
+            [new TaxiEdge(new TaxiNodeId(1), new TaxiNodeId(2), SimulationTime.FromSeconds(10))],
+            [broken]);
+
+        var option = Assert.Single(Assert.Single(Menu(Airfield.Create(draft).Value)).Options);
+
+        Assert.False(option.CanBuild);
+        Assert.Equal("That would break the airfield layout.", option.Reason);
+        Assert.Equal("Taxiway X", option.Label);
     }
 
     [Fact]

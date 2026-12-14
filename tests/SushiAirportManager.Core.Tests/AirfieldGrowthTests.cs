@@ -183,6 +183,12 @@ public sealed class AirfieldGrowthTests
     }
 
     [Fact]
+    public void A_gate_size_that_is_not_a_real_size_is_treated_as_missing()
+    {
+        Assert.Equal(new GateSizeRequired(_firstGate), IssueOf(SampleAirfields.Prototype(), _firstGate, (AircraftSizeClass)99));
+    }
+
+    [Fact]
     public void A_gate_site_needs_a_size()
     {
         Assert.Equal(new GateSizeRequired(_firstGate), IssueOf(SampleAirfields.Prototype(), _firstGate));

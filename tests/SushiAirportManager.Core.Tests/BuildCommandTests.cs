@@ -122,6 +122,14 @@ public sealed class BuildCommandTests
     }
 
     [Fact]
+    public void A_gate_size_that_is_not_a_real_size_is_refused_and_does_not_throw()
+    {
+        var refused = Empty().Submit(new BuildFacility(_firstGate, (AircraftSizeClass)99));
+
+        Assert.Equal(new BuildRefused(new SiteRefused(new GateSizeRequired(_firstGate))), refused.Error);
+    }
+
+    [Fact]
     public void Too_little_reputation_refuses_a_big_gate_and_charges_nothing()
     {
         var airport = Empty();
