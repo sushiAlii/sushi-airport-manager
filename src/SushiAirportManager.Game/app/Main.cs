@@ -21,7 +21,7 @@ public partial class Main : Node2D
     private const float CashLeft = 320;
     private const float CashTop = 16;
     private const float BannerLeft = 300;
-    private const float BannerTop = 440;
+    private const float BannerTop = 250;
     private const int StartHour = 5;
     private const int StartMinute = 30;
 
