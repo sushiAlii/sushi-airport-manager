@@ -1,4 +1,5 @@
 using SushiAirportManager.Core.Common;
+using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Runways;
@@ -9,12 +10,16 @@ namespace SushiAirportManager.Core.Live;
 
 public sealed class AirportSimulation
 {
+    private const long MillisecondsPerHour = 3_600_000;
+
     private readonly TickAccumulator _accumulator = new();
     private readonly DaySimulation _engine;
     private readonly List<AppliedCommand> _pending = [];
     private readonly List<AppliedCommand> _applied = [];
     private readonly List<LedgerEntry> _ledger = [];
     private readonly ScoringRules _scoring;
+    private readonly FinanceRules _finance;
+    private readonly Treasury _treasury;
     private readonly LiveViewBuilder _viewBuilder;
     private int _milestonesSeen;
     private Timetable _timetable;
@@ -22,13 +27,22 @@ public sealed class AirportSimulation
     private SimulationTime _time;
     private long _nextCommandSequence = 1;
 
-    public AirportSimulation(Timetable timetable, DayRules rules, ScoringRules scoring, ulong seed, SimulationTime startAt)
+    public AirportSimulation(
+        Timetable timetable,
+        DayRules rules,
+        ScoringRules scoring,
+        FinanceRules finance,
+        ulong seed,
+        SimulationTime startAt)
     {
         ArgumentNullException.ThrowIfNull(timetable);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(scoring);
+        ArgumentNullException.ThrowIfNull(finance);
 
         _scoring = scoring;
+        _finance = finance;
+        _treasury = new Treasury(finance);
         _viewBuilder = new LiveViewBuilder(timetable.Airfield);
         _timetable = timetable;
         _engine = new DaySimulation(Schedule.Create([], timetable.Airfield).Value, rules, seed);
@@ -54,6 +68,10 @@ public sealed class AirportSimulation
     public IReadOnlyList<AppliedCommand> CommandLog => _applied;
 
     public IReadOnlyList<LedgerEntry> Ledger => _ledger;
+
+    public IReadOnlyList<Transaction> Transactions => _treasury.Transactions;
+
+    public CashPosition Cash() => _treasury.Position();
 
     public LiveSnapshot View() => _viewBuilder.Build(_time, _engine.LiveFlights(), _engine.Waiting());
 
@@ -92,16 +110,23 @@ public sealed class AirportSimulation
     {
         ApplyCommands();
 
-        var batch = _accumulator.Consume(realSeconds, Speed);
+        if (_treasury.IsBankrupt)
+        {
+            return new TickBatch(0, 0, 0);
+        }
 
-        for (var step = 0; step < batch.Ticks; step++)
+        var batch = _accumulator.Consume(realSeconds, Speed);
+        var ran = 0;
+
+        while (ran < batch.Ticks && !_treasury.IsBankrupt)
         {
             Step();
+            ran++;
         }
 
         _engine.DiscardFinished();
 
-        return batch;
+        return batch with { Ticks = ran };
     }
 
     private AirfieldMismatch? IssueWith(AirportCommand command) =>
@@ -138,13 +163,53 @@ public sealed class AirportSimulation
         }
     }
 
+    private static long HourOf(SimulationTime time)
+    {
+        var (hours, remainder) = long.DivRem(time.Milliseconds, MillisecondsPerHour);
+
+        return remainder < 0 ? hours - 1 : hours;
+    }
+
     private void Step()
     {
+        var before = _time;
+
         _time = _time.Plus(SimulationPace.TickLength);
         Tick++;
         PullFlights();
         _engine.RunUntil(_time);
         RecordLedger();
+        ChargeClockCrossings(before);
+    }
+
+    private void ChargeClockCrossings(SimulationTime before)
+    {
+        if (HourOf(_time) > HourOf(before))
+        {
+            _treasury.Spend(TransactionKind.RunningCost, _finance.Costs.HourlyFor(_timetable.Airfield), _time);
+        }
+
+        if (SimulationDay.Of(_time).Value > SimulationDay.Of(before).Value)
+        {
+            _treasury.SettleDay(_time);
+        }
+    }
+
+    private void Book(LedgerEntry entry)
+    {
+        switch (entry)
+        {
+            case FlightLanded landed:
+                _treasury.Earn(TransactionKind.LandingFee, _scoring.Fees.LandingFeeFor(landed.Size), landed.At, landed.Flight);
+                _treasury.Spend(TransactionKind.MovementCost, _finance.Costs.PerMovementFor(landed.Size), landed.At, landed.Flight);
+                break;
+            case FlightDeparted departed:
+                _treasury.Earn(TransactionKind.PassengerFees, _scoring.Fees.PassengerRevenueFor(departed.Size), departed.At, departed.Flight);
+                _treasury.Spend(TransactionKind.MovementCost, _finance.Costs.PerMovementFor(departed.Size), departed.At, departed.Flight);
+                break;
+            default:
+                break;
+        }
     }
 
     private void RecordLedger()
@@ -163,6 +228,7 @@ public sealed class AirportSimulation
             if (entry is not null)
             {
                 _ledger.Add(entry);
+                Book(entry);
             }
         }
     }
