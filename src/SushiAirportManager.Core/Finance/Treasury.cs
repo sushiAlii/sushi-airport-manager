@@ -47,9 +47,32 @@ public sealed class Treasury
         Record(new Transaction(at, kind, amount.Negated(), flight));
     }
 
+    public LoanIssue? CanTake(LoanTier tier)
+    {
+        if (IsBankrupt)
+        {
+            return new AirportBankrupt();
+        }
+
+        if (!_rules.Offers(tier))
+        {
+            return new LoanNotOffered(tier);
+        }
+
+        if (tier == LoanTier.Emergency && (RescueUsed || Balance >= Money.Zero))
+        {
+            return new RescueNotAvailable();
+        }
+
+        return _loans.Exists(loan => loan.Tier == tier) ? new LoanAlreadyActive(tier) : null;
+    }
+
+    public CashPosition Position() =>
+        new(Balance, [.. _loans], DeficitDays, _rules.GraceDays, CanTake(LoanTier.Emergency) is null, IsBankrupt);
+
     public Result<Loan, LoanIssue> TakeLoan(LoanTier tier, SimulationTime at)
     {
-        if (IssueWith(tier) is { } issue)
+        if (CanTake(tier) is { } issue)
         {
             return Result<Loan, LoanIssue>.Failure(issue);
         }
@@ -119,21 +142,6 @@ public sealed class Treasury
 
     private static void RequireNotNegative(Money amount) =>
         ArgumentOutOfRangeException.ThrowIfLessThan(amount.Cents, 0, nameof(amount));
-
-    private LoanIssue? IssueWith(LoanTier tier)
-    {
-        if (IsBankrupt)
-        {
-            return new AirportBankrupt();
-        }
-
-        if (tier == LoanTier.Emergency && (RescueUsed || Balance >= Money.Zero))
-        {
-            return new RescueNotAvailable();
-        }
-
-        return _loans.Exists(loan => loan.Tier == tier) ? new LoanAlreadyActive(tier) : null;
-    }
 
     private void PayInstalments(SimulationTime at)
     {

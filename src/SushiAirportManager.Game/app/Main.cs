@@ -1,4 +1,5 @@
 using Godot;
+using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
@@ -44,6 +45,7 @@ public partial class Main : Node2D
             SampleTimetables.MorningRush(),
             DayRules.Default,
             _scoring,
+            FinanceRules.NewCeo,
             StartingSeed,
             SimulationTime.FromSeconds((StartHour * 3_600) + (StartMinute * 60)));
         _snapshot = _airport.View();
