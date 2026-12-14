@@ -99,8 +99,14 @@ public sealed class AirportSimulation
     {
         foreach (var pending in _pending)
         {
-            Apply(pending.Command);
-            _applied.Add(pending with { Tick = Tick });
+            var rejected = IssueWith(pending.Command);
+
+            if (rejected is null)
+            {
+                Apply(pending.Command);
+            }
+
+            _applied.Add(pending with { Tick = Tick, Rejected = rejected });
         }
 
         _pending.Clear();
@@ -129,12 +135,20 @@ public sealed class AirportSimulation
         return batch with { Ticks = ran };
     }
 
-    private AirfieldMismatch? IssueWith(AirportCommand command) =>
-        command switch
+    private CommandIssue? IssueWith(AirportCommand command)
+    {
+        if (_treasury.IsBankrupt)
+        {
+            return new AirportClosed();
+        }
+
+        return command switch
         {
             ReplaceTimetable replace => ReferenceEquals(replace.Timetable.Airfield, _timetable.Airfield) ? null : new AirfieldMismatch(),
+            TakeLoan loan => _treasury.CanTake(loan.Tier) is { } reason ? new LoanRefused(reason) : null,
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command."),
         };
+    }
 
     private void Apply(AirportCommand command)
     {
@@ -142,6 +156,9 @@ public sealed class AirportSimulation
         {
             case ReplaceTimetable replace:
                 ReplaceFutureFlightsWith(replace.Timetable);
+                break;
+            case TakeLoan loan:
+                _treasury.TakeLoan(loan.Tier, _time);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command.");
