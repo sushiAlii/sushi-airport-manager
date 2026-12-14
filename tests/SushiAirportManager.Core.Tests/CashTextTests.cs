@@ -22,6 +22,34 @@ public sealed class CashTextTests
         Assert.Equal(expected, CashText.DeficitWarning(Position(-5, deficitDays)));
 
     [Fact]
+    public void The_balance_line_names_the_cash_in_whole_dollars_and_shows_a_deficit_with_a_minus()
+    {
+        Assert.Equal("Cash: $1,000,000", CashText.BalanceLine(Position(1_000_000)));
+        Assert.Equal("Cash: -$1,200", CashText.BalanceLine(Position(-1_200)));
+    }
+
+    [Fact]
+    public void The_flow_lines_show_income_costs_and_payments_as_positive_amounts_and_the_net_signed()
+    {
+        var summary = new CashFlowSummary(Money.FromUnits(12_000), Money.FromUnits(9_500), Money.FromUnits(1_000));
+
+        Assert.Equal(
+            ["Income: $12,000", "Costs: $9,500", "Loan payments: $1,000", "Net: $1,500"],
+            CashText.FlowLines(summary));
+    }
+
+    [Fact]
+    public void A_losing_day_shows_a_negative_net_and_a_quiet_one_shows_zeros()
+    {
+        var losing = new CashFlowSummary(Money.FromUnits(100), Money.FromUnits(500), Money.Zero);
+
+        Assert.Equal("Net: -$400", CashText.FlowLines(losing)[3]);
+        Assert.Equal(
+            ["Income: $0", "Costs: $0", "Loan payments: $0", "Net: $0"],
+            CashText.FlowLines(new CashFlowSummary(Money.Zero, Money.Zero, Money.Zero)));
+    }
+
+    [Fact]
     public void A_bankrupt_airport_shows_the_banner_and_not_the_warning()
     {
         Assert.Equal(string.Empty, CashText.DeficitWarning(Position(-5, 3, bankrupt: true)));
