@@ -384,6 +384,95 @@ public sealed class TreasuryTests
     }
 
     [Fact]
+    public void Checking_a_loan_changes_nothing_and_matches_what_taking_it_would_say()
+    {
+        var treasury = new Treasury(_rules);
+        treasury.TakeLoan(LoanTier.Small, Hour(1));
+        var before = (treasury.Balance, treasury.Transactions.Count, treasury.Loans.Count);
+
+        Assert.Equal(new LoanAlreadyActive(LoanTier.Small), treasury.CanTake(LoanTier.Small));
+        Assert.Null(treasury.CanTake(LoanTier.Medium));
+        Assert.Equal(new RescueNotAvailable(), treasury.CanTake(LoanTier.Emergency));
+        Assert.Equal(before, (treasury.Balance, treasury.Transactions.Count, treasury.Loans.Count));
+    }
+
+    [Fact]
+    public void Checking_the_rescue_passes_only_while_below_zero_and_unused()
+    {
+        var treasury = Broke();
+
+        Assert.Null(treasury.CanTake(LoanTier.Emergency));
+
+        treasury.TakeLoan(LoanTier.Emergency, Hour(2));
+        treasury.Spend(TransactionKind.RunningCost, treasury.Balance.Plus(Money.FromUnits(1)), Hour(3));
+
+        Assert.Equal(new RescueNotAvailable(), treasury.CanTake(LoanTier.Emergency));
+    }
+
+    [Fact]
+    public void Nothing_can_be_taken_once_bankrupt()
+    {
+        var treasury = Broke();
+
+        for (var day = 1; day <= _rules.GraceDays; day++)
+        {
+            treasury.SettleDay(Midnight(day));
+        }
+
+        Assert.Equal(new AirportBankrupt(), treasury.CanTake(LoanTier.Small));
+        Assert.Equal(new AirportBankrupt(), treasury.CanTake(LoanTier.Emergency));
+    }
+
+    [Fact]
+    public void The_position_reports_balance_loans_deficit_grace_rescue_and_bankruptcy()
+    {
+        var treasury = new Treasury(_rules);
+
+        var fresh = treasury.Position();
+
+        Assert.Equal(_rules.StartingFunds, fresh.Balance);
+        Assert.Empty(fresh.Loans);
+        Assert.Equal(0, fresh.DeficitDays);
+        Assert.Equal(_rules.GraceDays, fresh.GraceDays);
+        Assert.False(fresh.RescueAvailable);
+        Assert.False(fresh.IsBankrupt);
+    }
+
+    [Fact]
+    public void The_position_offers_the_rescue_while_below_zero_and_not_after_bankruptcy()
+    {
+        var treasury = Broke();
+        treasury.SettleDay(Midnight(1));
+
+        var slipping = treasury.Position();
+
+        Assert.True(slipping.RescueAvailable);
+        Assert.Equal(1, slipping.DeficitDays);
+
+        treasury.SettleDay(Midnight(2));
+        treasury.SettleDay(Midnight(3));
+
+        var bankrupt = treasury.Position();
+
+        Assert.True(bankrupt.IsBankrupt);
+        Assert.False(bankrupt.RescueAvailable);
+    }
+
+    [Fact]
+    public void The_position_lists_the_active_loans_in_tier_order_as_a_snapshot()
+    {
+        var treasury = new Treasury(_rules);
+        treasury.TakeLoan(LoanTier.Large, Hour(1));
+        treasury.TakeLoan(LoanTier.Small, Hour(1));
+
+        var position = treasury.Position();
+        treasury.SettleDay(Midnight(1));
+
+        Assert.Equal([LoanTier.Small, LoanTier.Large], position.Loans.Select(loan => loan.Tier));
+        Assert.Equal(_rules.OfferFor(LoanTier.Small).TotalRepayment, position.Loans[0].Remaining);
+    }
+
+    [Fact]
     public void A_repaid_loan_has_nothing_left_to_pay()
     {
         var lastDay = new Loan(LoanTier.Small, Money.FromUnits(500), 1);
