@@ -1,4 +1,5 @@
 using SushiAirportManager.Core.Common;
+using SushiAirportManager.Core.Reputation;
 
 namespace SushiAirportManager.Core.Finance;
 
@@ -8,7 +9,8 @@ public sealed record FinanceRules(
     BuildPrices Prices,
     IReadOnlyList<LoanOffer> Menu,
     LoanOffer Rescue,
-    int GraceDays)
+    int GraceDays,
+    ReputationRules Reputation)
 {
     private static readonly IReadOnlyList<LoanOffer> _menu =
     [
@@ -19,11 +21,11 @@ public sealed record FinanceRules(
 
     private static readonly LoanOffer _rescue = new(LoanTier.Emergency, Money.FromUnits(150_000), 2_500, 15);
 
-    public static FinanceRules DecliningAirportHeir { get; } = Starting(Money.FromUnits(350_000));
+    public static FinanceRules DecliningAirportHeir { get; } = Starting(Money.FromUnits(350_000), startingReputation: 3_500);
 
-    public static FinanceRules NewCeo { get; } = Starting(Money.FromUnits(1_000_000));
+    public static FinanceRules NewCeo { get; } = Starting(Money.FromUnits(1_000_000), startingReputation: 5_000);
 
-    public static FinanceRules FunctioningAirportHeir { get; } = Starting(Money.FromUnits(3_000_000));
+    public static FinanceRules FunctioningAirportHeir { get; } = Starting(Money.FromUnits(3_000_000), startingReputation: 7_000);
 
     public bool Offers(LoanTier tier) => tier == LoanTier.Emergency || Menu.Any(offer => offer.Tier == tier);
 
@@ -33,6 +35,13 @@ public sealed record FinanceRules(
             : Menu.FirstOrDefault(offer => offer.Tier == tier)
                 ?? throw new ArgumentOutOfRangeException(nameof(tier), tier, "No such loan offer.");
 
-    private static FinanceRules Starting(Money funds) =>
-        new(funds, RunningCosts.Default, BuildPrices.Default, _menu, _rescue, GraceDays: 3);
+    private static FinanceRules Starting(Money funds, int startingReputation) =>
+        new(
+            funds,
+            RunningCosts.Default,
+            BuildPrices.Default,
+            _menu,
+            _rescue,
+            GraceDays: 3,
+            Reputation: ReputationRules.Default with { Start = startingReputation });
 }

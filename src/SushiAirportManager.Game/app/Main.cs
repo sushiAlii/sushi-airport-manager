@@ -3,6 +3,7 @@ using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
 using SushiAirportManager.Core.Operations;
+using SushiAirportManager.Core.Reputation;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
 using SushiAirportManager.Game.Editing;
@@ -18,6 +19,8 @@ public partial class Main : Node2D
     private const float PanelLeft = 1180;
     private const float PanelTop = 16;
     private const float PanelWidth = 700;
+    private const float ReputationLeft = 20;
+    private const float ReputationTop = 16;
     private const float CashLeft = 320;
     private const float CashTop = 16;
     private const float BannerLeft = 300;
@@ -40,6 +43,7 @@ public partial class Main : Node2D
     private ProblemFeedPanel _feed = null!;
     private TimetableEditor _editor = null!;
     private CashPanel _cash = null!;
+    private ReputationPanel _reputation = null!;
     private BankruptBanner _banner = null!;
 
     public AirportSimulation Airport => _airport;
@@ -81,6 +85,7 @@ public partial class Main : Node2D
         _controls.Refresh(_lastFrame, position.IsBankrupt);
         _stats.Display(RecentActivity.Over(_airport.Ledger, _airport.Now, SimulationDay.Length, _scoring));
         _cash.Display(position, CashFlow.Over(_airport.Transactions, _airport.Now, SimulationDay.Length));
+        _reputation.Display(_airport.Reputation(), ReputationActivity.Over(_airport.ReputationChanges, _airport.Now, SimulationDay.Length));
         _banner.Display(position.IsBankrupt);
         _feed.Display(_airport.Ledger);
     }
@@ -117,6 +122,9 @@ public partial class Main : Node2D
         _cash = new CashPanel { Position = new Vector2(CashLeft, CashTop) };
         _cash.Initialize(_airport, _finance);
         layer.AddChild(_cash);
+
+        _reputation = new ReputationPanel { Position = new Vector2(ReputationLeft, ReputationTop) };
+        layer.AddChild(_reputation);
 
         _banner = new BankruptBanner { Position = new Vector2(BannerLeft, BannerTop) };
         layer.AddChild(_banner);
