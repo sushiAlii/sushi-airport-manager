@@ -64,6 +64,7 @@ public sealed class TreasuryTests
     [InlineData(TransactionKind.RunningCost)]
     [InlineData(TransactionKind.MovementCost)]
     [InlineData(TransactionKind.LoanInstalment)]
+    [InlineData(TransactionKind.Construction)]
     public void Earning_with_a_cost_kind_is_rejected(TransactionKind kind) =>
         Assert.Throws<ArgumentException>(() => new Treasury(_rules).Earn(kind, Money.FromUnits(1), Hour(1)));
 

@@ -7,6 +7,9 @@ public static class ReputationText
     private const decimal HundredthsPerPoint = 100m;
     private const string SignedOneDecimal = "+0.0;-0.0;0.0";
 
+    public static string Points(int hundredths) =>
+        (hundredths / HundredthsPerPoint).ToString("0.#", CultureInfo.InvariantCulture);
+
     public static string ScoreLine(ReputationPosition position)
     {
         ArgumentNullException.ThrowIfNull(position);

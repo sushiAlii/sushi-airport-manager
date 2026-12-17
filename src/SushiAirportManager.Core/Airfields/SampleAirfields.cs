@@ -33,9 +33,24 @@ public static class SampleAirfields
                 Taxiway(northJunction, secondStand, 25),
                 Taxiway(southJunction, thirdStand, 25),
                 Taxiway(southJunction, fourthStand, 25),
-            ]);
+            ],
+            Sites: MasterPlan(northJunction, southJunction));
 
         return Airfield.Create(draft).Value;
+    }
+
+    private static BuildSite[] MasterPlan(TaxiNodeId northJunction, TaxiNodeId southJunction)
+    {
+        var northApron = new TaxiNodeId(10);
+
+        return
+        [
+            new BuildSite(new SiteId(1), SiteKind.Gate, "B1", new TaxiNodeId(8), northJunction, SimulationTime.FromSeconds(25)),
+            new BuildSite(new SiteId(2), SiteKind.Gate, "B2", new TaxiNodeId(9), southJunction, SimulationTime.FromSeconds(25)),
+            new BuildSite(new SiteId(3), SiteKind.Taxiway, "T1", northApron, northJunction, SimulationTime.FromSeconds(20)),
+            new BuildSite(new SiteId(4), SiteKind.Gate, "B3", new TaxiNodeId(11), northApron, SimulationTime.FromSeconds(25)),
+            new BuildSite(new SiteId(5), SiteKind.Gate, "B4", new TaxiNodeId(12), northApron, SimulationTime.FromSeconds(25)),
+        ];
     }
 
     private static TaxiEdge Taxiway(TaxiNodeId from, TaxiNodeId to, double seconds) =>

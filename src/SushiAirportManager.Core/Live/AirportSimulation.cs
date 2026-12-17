@@ -1,3 +1,4 @@
+using SushiAirportManager.Core.Building;
 using SushiAirportManager.Core.Common;
 using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
@@ -22,7 +23,7 @@ public sealed class AirportSimulation
     private readonly FinanceRules _finance;
     private readonly Treasury _treasury;
     private readonly ReputationBook _reputation;
-    private readonly LiveViewBuilder _viewBuilder;
+    private LiveViewBuilder _viewBuilder;
     private int _milestonesSeen;
     private Timetable _timetable;
     private GeneratorCursor _cursor;
@@ -153,8 +154,28 @@ public sealed class AirportSimulation
         {
             ReplaceTimetable replace => ReferenceEquals(replace.Timetable.Airfield, _timetable.Airfield) ? null : new AirfieldMismatch(),
             TakeLoan loan => _treasury.CanTake(loan.Tier) is { } reason ? new LoanRefused(reason) : null,
+            BuildFacility build => CheckBuild(build) is { IsSuccess: false } refused ? new BuildRefused(refused.Error) : null,
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command."),
         };
+    }
+
+    private Result<BuildQuote, BuildIssue> CheckBuild(BuildFacility build) =>
+        BuildChecker.Check(
+            _timetable.Airfield,
+            build.Site,
+            build.GateSize,
+            _finance,
+            _treasury.Balance,
+            _reputation.Position().Score);
+
+    private void ApplyBuild(BuildFacility build)
+    {
+        var quote = CheckBuild(build).Value;
+
+        _treasury.Spend(TransactionKind.Construction, quote.Price, _time);
+        _engine.GrowTo(quote.Airfield);
+        _timetable = _timetable.WithAirfield(quote.Airfield).Value;
+        _viewBuilder = new LiveViewBuilder(quote.Airfield);
     }
 
     private void Apply(AirportCommand command)
@@ -166,6 +187,9 @@ public sealed class AirportSimulation
                 break;
             case TakeLoan loan:
                 _treasury.TakeLoan(loan.Tier, _time);
+                break;
+            case BuildFacility build:
+                ApplyBuild(build);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command.");

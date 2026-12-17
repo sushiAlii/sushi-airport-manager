@@ -8,4 +8,5 @@ public enum TransactionKind
     MovementCost,
     LoanReceived,
     LoanInstalment,
+    Construction,
 }
