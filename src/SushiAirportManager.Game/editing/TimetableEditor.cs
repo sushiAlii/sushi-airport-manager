@@ -29,6 +29,23 @@ public partial class TimetableEditor : VBoxContainer
         _airfield = airport.Timetable.Airfield;
     }
 
+    public void Follow(Airfield airfield)
+    {
+        if (ReferenceEquals(airfield, _airfield))
+        {
+            return;
+        }
+
+        _airfield = airfield;
+
+        foreach (var row in _rows)
+        {
+            row.ShowGates(airfield.Gates);
+        }
+
+        Revalidate();
+    }
+
     public override void _Ready()
     {
         AddChild(new Label { Text = "Timetable (repeats every day)" });
