@@ -26,6 +26,11 @@ public static class PrototypeLayout
         [new TaxiNodeId(5)] = new Vector2(820, 620),
         [new TaxiNodeId(6)] = new Vector2(820, 760),
         [new TaxiNodeId(7)] = new Vector2(820, 920),
+        [new TaxiNodeId(8)] = new Vector2(320, 720),
+        [new TaxiNodeId(9)] = new Vector2(320, 920),
+        [new TaxiNodeId(10)] = new Vector2(480, 420),
+        [new TaxiNodeId(11)] = new Vector2(620, 380),
+        [new TaxiNodeId(12)] = new Vector2(340, 400),
     };
 
     public static Vector2 RunwayTop { get; } = new(160, 200);

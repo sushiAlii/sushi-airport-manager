@@ -2,6 +2,7 @@ using System.Globalization;
 using Godot;
 using SushiAirportManager.Core.Aircraft;
 using SushiAirportManager.Core.Airfields;
+using SushiAirportManager.Core.Building;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
 
@@ -18,6 +19,10 @@ public partial class AirfieldView : Node2D
     private const float HighlightGap = 10;
     private const float HighlightWidth = 3;
     private const int HighlightSegments = 48;
+    private const float SiteHalfSize = 20;
+    private const float SiteOutlineWidth = 2;
+    private const float SiteDash = 10;
+    private const float SiteSelectionGap = 6;
 
     private static readonly Color _runway = new(0.20f, 0.22f, 0.26f);
     private static readonly Color _runwayMarking = new(0.45f, 0.47f, 0.52f);
@@ -27,11 +32,18 @@ public partial class AirfieldView : Node2D
     private static readonly Color _label = new(0.72f, 0.75f, 0.80f);
     private static readonly Color _outline = new(0.04f, 0.05f, 0.07f);
     private static readonly Color _highlight = new(1f, 1f, 1f);
+    private static readonly Color _siteAvailable = new(0.35f, 0.70f, 1f);
+    private static readonly Color _siteWaiting = new(0.42f, 0.45f, 0.52f);
+    private static readonly Color _siteFill = new(0.09f, 0.10f, 0.13f);
 
     private Airfield? _airfield;
     private LiveSnapshot? _snapshot;
     private FlightId _highlighted;
     private double _highlightLeft;
+    private IReadOnlyList<SiteEntry> _sites = [];
+    private SiteId? _selectedSite;
+
+    public event Action<SiteId>? SiteChosen;
 
     public void Highlight(FlightId flight)
     {
@@ -56,6 +68,23 @@ public partial class AirfieldView : Node2D
         QueueRedraw();
     }
 
+    public void ShowSites(IReadOnlyList<SiteEntry> sites, SiteId? selected)
+    {
+        _sites = sites;
+        _selectedSite = selected;
+        QueueRedraw();
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (MakeInputLocal(@event) is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click
+            && SiteAt(click.Position) is { } site)
+        {
+            SiteChosen?.Invoke(site);
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     public override void _Draw()
     {
         if (_airfield is null)
@@ -67,6 +96,7 @@ public partial class AirfieldView : Node2D
         DrawTaxiways(_airfield);
         DrawTerminal();
         DrawGates(_airfield);
+        DrawSites();
 
         if (_snapshot is not null)
         {
@@ -83,6 +113,39 @@ public partial class AirfieldView : Node2D
             AircraftSizeClass.Super => 15,
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, "Unknown aircraft size."),
         };
+
+    private static Rect2 SiteBox(BuildSite site) =>
+        new(PrototypeLayout.PositionOf(site.Node) - new Vector2(SiteHalfSize, SiteHalfSize), new Vector2(SiteHalfSize * 2, SiteHalfSize * 2));
+
+    private SiteId? SiteAt(Vector2 point) =>
+        _sites.FirstOrDefault(entry => entry.State != SiteState.Built && SiteBox(entry.Site).HasPoint(point))?.Site.Id;
+
+    private void DrawSites()
+    {
+        foreach (var entry in _sites)
+        {
+            if (entry.State != SiteState.Built)
+            {
+                DrawSite(entry);
+            }
+        }
+    }
+
+    private void DrawSite(SiteEntry entry)
+    {
+        var centre = PrototypeLayout.PositionOf(entry.Site.Node);
+        var colour = entry.State == SiteState.Available ? _siteAvailable : _siteWaiting;
+
+        DrawDashedLine(PrototypeLayout.PositionOf(entry.Site.ConnectedTo), centre, colour, SiteOutlineWidth, SiteDash);
+        DrawRect(SiteBox(entry.Site), _siteFill);
+        DrawRect(SiteBox(entry.Site), colour, false, SiteOutlineWidth);
+        DrawText(entry.Site.Name, centre + new Vector2(-SiteHalfSize + 8, -SiteHalfSize - 10), colour);
+
+        if (entry.Site.Id == _selectedSite)
+        {
+            DrawRect(SiteBox(entry.Site).Grow(SiteSelectionGap), _highlight, false, HighlightWidth);
+        }
+    }
 
     private void DrawRunway(Airfield airfield)
     {

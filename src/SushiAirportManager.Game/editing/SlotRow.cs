@@ -73,12 +73,7 @@ public partial class SlotRow : VBoxContainer
         line.AddChild(_size);
 
         _gate = new OptionButton();
-        foreach (var gate in _gates)
-        {
-            _gate.AddItem(gate.Name);
-        }
-
-        _gate.Select(_gates.ToList().FindIndex(gate => gate.Id == _initial.Gate));
+        FillGates(_initial.Gate);
         line.AddChild(_gate);
 
         _arrival = NewTimeField(_initial.Arrival);
@@ -111,6 +106,15 @@ public partial class SlotRow : VBoxContainer
         _remove.Pressed -= OnRemovePressed;
     }
 
+    public void ShowGates(IReadOnlyList<Gate> gates)
+    {
+        var chosen = _gates[_gate.Selected].Id;
+
+        _gates = gates;
+        _gate.Clear();
+        FillGates(chosen);
+    }
+
     public void ShowMessages(IReadOnlyList<string> messages)
     {
         _messages.Visible = messages.Count > 0;
@@ -123,6 +127,16 @@ public partial class SlotRow : VBoxContainer
         MaxLength = TimeLength,
         CustomMinimumSize = new Vector2(TimeWidth, 0),
     };
+
+    private void FillGates(GateId chosen)
+    {
+        foreach (var gate in _gates)
+        {
+            _gate.AddItem(gate.Name);
+        }
+
+        _gate.Select(_gates.ToList().FindIndex(gate => gate.Id == chosen));
+    }
 
     private void OnValueChanged(double value) => Changed?.Invoke();
 
