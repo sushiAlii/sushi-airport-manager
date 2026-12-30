@@ -1,4 +1,6 @@
 using Godot;
+using SushiAirportManager.Core.Airfields;
+using SushiAirportManager.Core.Building;
 using SushiAirportManager.Core.Finance;
 using SushiAirportManager.Core.Flights;
 using SushiAirportManager.Core.Live;
@@ -6,6 +8,7 @@ using SushiAirportManager.Core.Operations;
 using SushiAirportManager.Core.Reputation;
 using SushiAirportManager.Core.Scoring;
 using SushiAirportManager.Core.Time;
+using SushiAirportManager.Game.Construction;
 using SushiAirportManager.Game.Editing;
 using SushiAirportManager.Game.Hud;
 using SushiAirportManager.Game.Map;
@@ -27,6 +30,8 @@ public partial class Main : Node2D
     private const float BannerTop = 250;
     private const int StartHour = 5;
     private const int StartMinute = 30;
+    private const string OpenBuildMode = "Build";
+    private const string CloseBuildMode = "Back to timetable";
 
     private static readonly Color _background = new(0.09f, 0.10f, 0.13f);
 
@@ -45,6 +50,8 @@ public partial class Main : Node2D
     private CashPanel _cash = null!;
     private ReputationPanel _reputation = null!;
     private BankruptBanner _banner = null!;
+    private SitePanel _sites = null!;
+    private Button _buildToggle = null!;
 
     public AirportSimulation Airport => _airport;
 
@@ -66,11 +73,15 @@ public partial class Main : Node2D
         BuildPanel();
 
         _feed.FlightChosen += OnFlightChosen;
+        _view.SiteChosen += OnSiteChosen;
+        _buildToggle.Pressed += OnBuildToggled;
     }
 
     public override void _ExitTree()
     {
         _feed.FlightChosen -= OnFlightChosen;
+        _view.SiteChosen -= OnSiteChosen;
+        _buildToggle.Pressed -= OnBuildToggled;
     }
 
     public override void _Process(double delta)
@@ -88,6 +99,8 @@ public partial class Main : Node2D
         _reputation.Display(_airport.Reputation(), ReputationActivity.Over(_airport.ReputationChanges, _airport.Now, SimulationDay.Length));
         _banner.Display(position.IsBankrupt);
         _feed.Display(_airport.Ledger);
+        _editor.Follow(_airport.Timetable.Airfield);
+        DisplayBuildMode();
     }
 
     private void BuildPanel()
@@ -107,6 +120,9 @@ public partial class Main : Node2D
         _feed.Initialize(_scoring);
         _editor = new TimetableEditor();
         _editor.Initialize(_airport);
+        _buildToggle = new Button { Text = OpenBuildMode };
+        _sites = new SitePanel { Visible = false };
+        _sites.Initialize(_airport);
 
         panel.AddChild(_controls);
         panel.AddChild(new HSeparator());
@@ -116,7 +132,9 @@ public partial class Main : Node2D
         panel.AddChild(new HSeparator());
         panel.AddChild(_feed);
         panel.AddChild(new HSeparator());
+        panel.AddChild(_buildToggle);
         panel.AddChild(_editor);
+        panel.AddChild(_sites);
         layer.AddChild(panel);
 
         _cash = new CashPanel { Position = new Vector2(CashLeft, CashTop) };
@@ -131,6 +149,29 @@ public partial class Main : Node2D
 
         AddChild(layer);
     }
+
+    private void DisplayBuildMode()
+    {
+        if (!_sites.Visible)
+        {
+            _view.ShowSites([], null);
+            return;
+        }
+
+        var menu = BuildMenu.For(_airport.Timetable.Airfield, _airport.Cash(), _airport.Reputation(), _finance);
+
+        _sites.Display(menu);
+        _view.ShowSites(menu, _sites.Selected);
+    }
+
+    private void OnBuildToggled()
+    {
+        _sites.Visible = !_sites.Visible;
+        _editor.Visible = !_sites.Visible;
+        _buildToggle.Text = _sites.Visible ? CloseBuildMode : OpenBuildMode;
+    }
+
+    private void OnSiteChosen(SiteId site) => _sites.Choose(site);
 
     private void OnFlightChosen(FlightId flight)
     {
